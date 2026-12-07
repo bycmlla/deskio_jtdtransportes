@@ -1,85 +1,35 @@
-import { useParams, useLocation, Link } from "react-router-dom";
-import { useEffect, useState } from "react";
-import api from "../../../services/api";
+import { Link, useLocation, useParams } from "react-router-dom";
+import { usePortal } from "../../../contexts/PortalContext";
 import PublicLayout from "../../../components/PublicLayout/PublicLayout";
-import "./Confirmacao.css";
-
 export default function Confirmacao() {
-  const { protocolo } = useParams();
-  const location = useLocation();
-  const [dados, setDados] = useState(location.state || null);
-
-  useEffect(() => {
-    if (!dados) {
-      api
-        .get(`/chamados/${protocolo}`)
-        .then((r) => setDados(r.data))
-        .catch(() => {});
-    }
-  }, [protocolo, dados]);
-
-  const protocoloAtual = protocolo || dados?.protocolo;
-
-  const cpfAtual =
-    location.state?.solicitante_cpf ||
-    sessionStorage.getItem("cpf_chamados") ||
-    "";
-
+  const { protocolo } = useParams(),
+    { state } = useLocation(),
+    { colaborador, caminho } = usePortal();
   return (
     <PublicLayout>
-      <div className="confirmacao-container">
-        <div className="confirmacao-icon">✓</div>
-
-        <h1 className="confirmacao-title">Chamado Registrado!</h1>
-
-        <p className="confirmacao-description">
-          Sua solicitação foi recebida pela nossa equipe. Você receberá uma
-          confirmação em seu WhatsApp. Nossa equipe técnica analisará sua
-          solicitação e entrará em contato em breve.
-        </p>
-
-        <div className="card confirmacao-card">
-          <div className="confirmacao-info-grid">
-            <div>
-              <p className="confirmacao-label">Protocolo</p>
-
-              <p className="confirmacao-protocolo">{protocoloAtual}</p>
-            </div>
-
-            {dados?.solicitante_nome && (
-              <div>
-                <p className="confirmacao-label">Solicitante</p>
-
-                <p>{dados.solicitante_nome}</p>
-              </div>
-            )}
-
-            {dados?.titulo && (
-              <div>
-                <p className="confirmacao-label">Chamado</p>
-
-                <p>{dados.titulo}</p>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="confirmacao-actions">
+      <div className="card portal-access">
+        <h1>Chamado registrado</h1>
+        <p>Guarde seu protocolo:</p>
+        <strong style={{ fontSize: 24 }}>{protocolo}</strong>
+        {state && (
+          <p>
+            {state.titulo} · {state.prints || 0} print(s) anexado(s)
+          </p>
+        )}
+        {colaborador ? (
           <Link
-            to={`/chamado/${protocoloAtual}?cpf=${cpfAtual}`}
             className="btn btn-primary"
+            to={caminho("/chamado/" + protocolo)}
           >
-            Acompanhar Chamado
+            Acompanhar chamado
           </Link>
-
-          <Link to="/abrir-chamado" className="btn btn-secondary">
-            Abrir Novo Chamado
-          </Link>
-        </div>
-
-        <p className="confirmacao-footer-text">
-          Guarde seu protocolo para consultas futuras
-        </p>
+        ) : (
+          <p>
+            Acompanhe a situação do atendimento na lista de chamados da empresa.
+          </p>
+        )}
+        <Link to={caminho("/chamados")}>Chamados da Empresa</Link>
+        <Link to={caminho()}>Voltar ao início</Link>
       </div>
     </PublicLayout>
   );

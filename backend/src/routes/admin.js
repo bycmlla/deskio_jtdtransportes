@@ -1,5 +1,8 @@
 import { Router } from "express";
 import { authMiddleware, adminOnly } from "../middleware/auth.js";
+import { asyncRoute } from "../middleware/portal.js";
+import * as empresas from "../controllers/empresasAdminController.js";
+import { baixarAnexo } from "../controllers/portalController.js";
 import {
   login,
   dashboard,
@@ -37,6 +40,32 @@ const router = Router();
 
 router.post("/login", login);
 router.use(authMiddleware);
+router.use(asyncRoute(empresas.validarFiltro));
+router.get("/empresas", asyncRoute(empresas.listarEmpresas));
+router.post("/empresas", adminOnly, asyncRoute(empresas.criarEmpresa));
+router.get("/colaboradores", asyncRoute(empresas.listarColaboradores));
+router.post(
+  "/colaboradores",
+  adminOnly,
+  asyncRoute(empresas.salvarColaborador),
+);
+router.patch(
+  "/colaboradores/:id",
+  adminOnly,
+  asyncRoute(empresas.salvarColaborador),
+);
+router.get("/historico-pendente", asyncRoute(empresas.listarHistoricoPendente));
+router.post(
+  "/historico-pendente/classificar",
+  adminOnly,
+  asyncRoute(empresas.classificarHistorico),
+);
+router.patch(
+  "/chamados/:id/colaborador",
+  adminOnly,
+  asyncRoute(empresas.vincularColaboradorChamado),
+);
+router.get("/anexos/:id", asyncRoute(baixarAnexo));
 
 router.get("/dashboard", dashboard);
 router.get("/chamados", listarChamados);

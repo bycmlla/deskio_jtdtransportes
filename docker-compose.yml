@@ -16,11 +16,8 @@ services:
     ports:
       - "3001:3001"
     environment:
-      DB_HOST: db
-      DB_PORT: 5432
-      DB_NAME: helpdesk
-      DB_USER: postgres
-      DB_PASS: postgres
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/helpdesk
+      DB_SSL: "false"
       JWT_SECRET: mude_essa_chave_em_producao
       JWT_EXPIRES_IN: 8h
     depends_on:

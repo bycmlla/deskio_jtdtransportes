@@ -4,6 +4,8 @@ import api from "../../../services/api";
 import AdminLayout from "../../../components/AdminLayout/AdminLayout";
 import StatusBadge from "../../../components/ui/StatusBadge";
 import Spinner from "../../../components/ui/Spinner";
+import Anexos from "../../../components/Anexos";
+import VinculoColaborador from "../../../components/VinculoColaborador";
 import "./DetalhesChamadoAdmin.css";
 
 export default function DetalhesChamadoAdmin() {
@@ -97,8 +99,10 @@ export default function DetalhesChamadoAdmin() {
   };
 
   const dadosChamado = [
-    { label: "Empresa", value: chamado.empresa_nome },
-    { label: "CNPJ/CPF", value: chamado.empresa_documento },
+    {
+      label: "Empresa",
+      value: chamado.empresa?.nome || "Pendente de classificação",
+    },
     { label: "Setor", value: chamado.setor?.nome },
     { label: "Solicitante", value: chamado.solicitante_nome },
     { label: "WhatsApp", value: chamado.solicitante_whatsapp },
@@ -109,6 +113,11 @@ export default function DetalhesChamadoAdmin() {
 
   return (
     <AdminLayout>
+      <VinculoColaborador chamado={chamado} onSaved={carregar} />
+      <Anexos
+        anexos={chamado.anexos}
+        cliente={{ get: (url, config) => api.get("/admin" + url, config) }}
+      />
       <div className="chamado-admin-header">
         <Link to="/admin/chamados" className="btn btn-ghost btn-sm">
           ← Voltar
@@ -253,9 +262,7 @@ export default function DetalhesChamadoAdmin() {
           </div>
 
           <div className="card chamado-admin-card">
-            <h3 className="chamado-admin-section-title">
-              Técnico Responsável
-            </h3>
+            <h3 className="chamado-admin-section-title">Técnico Responsável</h3>
 
             <p
               className={

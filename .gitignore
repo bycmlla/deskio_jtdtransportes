@@ -1,5 +1,7 @@
 backend/node_modules
+/node_modules
 backend/.env
-backend/.env.example
 frontend/node_modules
+frontend/dist
+backend/test-artifacts
 backend/schema.sql

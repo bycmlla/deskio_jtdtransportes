@@ -6,7 +6,7 @@ import StatusBadge from "../../../components/ui/StatusBadge";
 import Spinner from "../../../components/ui/Spinner";
 import "./ListaChamadosAdmin.css";
 
-export default function ListaChamadosAdmin() {
+export default function ListaChamadosAdmin({ porEmpresa = false }) {
   const [searchParams] = useSearchParams();
   const [chamados, setChamados] = useState([]);
   const [total, setTotal] = useState(0);
@@ -14,8 +14,13 @@ export default function ListaChamadosAdmin() {
   const [pagina, setPagina] = useState(1);
   const [tecnicos, setTecnicos] = useState([]);
   const [setores, setSetores] = useState([]);
+  const [empresas, setEmpresas] = useState([]);
+  const [colaboradores, setColaboradores] = useState([]);
+  const [erro, setErro] = useState("");
 
   const [filtros, setFiltros] = useState({
+    empresa_id: searchParams.get("empresa_id") || "",
+    colaborador_id: "",
     protocolo: "",
     solicitante: "",
     status: searchParams.get("status") || "",
@@ -25,6 +30,10 @@ export default function ListaChamadosAdmin() {
   });
 
   useEffect(() => {
+    api
+      .get("/admin/empresas")
+      .then((r) => setEmpresas(r.data))
+      .catch(() => setErro("Não foi possível carregar as empresas."));
     api
       .get("/admin/tecnicos")
       .then((r) => setTecnicos(r.data))
@@ -37,7 +46,24 @@ export default function ListaChamadosAdmin() {
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
+    const params = filtros.empresa_id ? { empresa_id: filtros.empresa_id } : {};
+    Promise.all([
+      api.get("/admin/colaboradores", { params, signal: controller.signal }),
+      api.get("/admin/setores", { params, signal: controller.signal }),
+    ])
+      .then(([c, s]) => {
+        setColaboradores(c.data);
+        setSetores(s.data);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [filtros.empresa_id]);
+
+  useEffect(() => {
     setLoading(true);
+    setErro("");
+    const controller = new AbortController();
 
     const params = new URLSearchParams({ page: pagina, limit: 20 });
 
@@ -46,12 +72,24 @@ export default function ListaChamadosAdmin() {
     });
 
     api
-      .get(`/admin/chamados?${params}`)
+      .get(`/admin/chamados?${params}`, { signal: controller.signal })
       .then((r) => {
         setChamados(r.data.chamados);
         setTotal(r.data.total);
       })
-      .finally(() => setLoading(false));
+      .catch((e) => {
+        if (!controller.signal.aborted) {
+          setChamados([]);
+          setTotal(0);
+          setErro(
+            e.response?.data?.error || "Não foi possível carregar os chamados.",
+          );
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, [filtros, pagina]);
 
   const fmt = (dt) => (dt ? new Date(dt).toLocaleDateString("pt-BR") : "—");
@@ -62,6 +100,7 @@ export default function ListaChamadosAdmin() {
     setFiltros((filtrosAtuais) => ({
       ...filtrosAtuais,
       [key]: value,
+      ...(key === "empresa_id" ? { colaborador_id: "", setor_id: "" } : {}),
     }));
 
     setPagina(1);
@@ -69,6 +108,8 @@ export default function ListaChamadosAdmin() {
 
   function limparFiltros() {
     setFiltros({
+      empresa_id: "",
+      colaborador_id: "",
       protocolo: "",
       solicitante: "",
       status: "",
@@ -84,7 +125,9 @@ export default function ListaChamadosAdmin() {
     <AdminLayout>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Chamados</h1>
+          <h1 className="page-title">
+            {porEmpresa ? "Chamados por empresa" : "Chamados"}
+          </h1>
 
           <p className="page-subtitle">
             {total} resultado{total !== 1 ? "s" : ""}
@@ -92,8 +135,40 @@ export default function ListaChamadosAdmin() {
         </div>
       </div>
 
+      <div className="card portal-company-filter">
+        <label htmlFor="filtro-empresa">Empresa</label>
+        <select
+          id="filtro-empresa"
+          value={filtros.empresa_id}
+          onChange={(e) => setFiltro("empresa_id", e.target.value)}
+        >
+          <option value="">Todas as empresas</option>
+          {empresas.map((e) => (
+            <option key={e.id} value={e.id}>
+              {e.nome}
+            </option>
+          ))}
+        </select>
+      </div>
+      {erro && (
+        <div className="alert alert-error" role="alert">
+          {erro}
+        </div>
+      )}
       <div className="card lista-chamados-filtros-card">
         <div className="lista-chamados-filtros-grid">
+          <select
+            aria-label="Filtrar por colaborador"
+            value={filtros.colaborador_id}
+            onChange={(e) => setFiltro("colaborador_id", e.target.value)}
+          >
+            <option value="">Todos os colaboradores</option>
+            {colaboradores.map((c) => (
+              <option value={c.id} key={c.id}>
+                {c.nome} · ID {c.id}
+              </option>
+            ))}
+          </select>
           <input
             placeholder="Protocolo"
             value={filtros.protocolo}
@@ -171,6 +246,7 @@ export default function ListaChamadosAdmin() {
                 <tr>
                   <th>Protocolo</th>
                   <th>Título</th>
+                  <th>Empresa</th>
                   <th>Solicitante</th>
                   <th>Setor</th>
                   <th>Status</th>
@@ -195,7 +271,15 @@ export default function ListaChamadosAdmin() {
                       </span>
                     </td>
 
-                    <td>{chamado.solicitante_nome}</td>
+                    <td>
+                      {chamado.empresa?.nome || "Pendente de classificação"}
+                    </td>
+                    <td>
+                      {chamado.solicitante_nome}
+                      {chamado.colaborador_id && (
+                        <small> · ID {chamado.colaborador_id}</small>
+                      )}
+                    </td>
 
                     <td className="lista-chamados-muted">
                       {chamado.setor?.nome || "—"}

@@ -1,64 +1,17 @@
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import { usePortal } from "../../../contexts/PortalContext";
 import PublicLayout from "../../../components/PublicLayout/PublicLayout";
-import "./ConfirmacaoEquipamento.css";
-
 export default function ConfirmacaoEquipamento() {
-  const { protocolo } = useParams();
-  const location = useLocation();
-  const dados = location.state || {};
-
+  const { protocolo } = useParams(),
+    { caminho } = usePortal();
   return (
     <PublicLayout>
-      <div className="confirmacao-equipamento-container">
-        <div className="confirmacao-equipamento-icon">OK</div>
-
-        <h1 className="confirmacao-equipamento-title">
-          Solicitação Registrada!
-        </h1>
-
-        <p className="confirmacao-equipamento-description">
-          O pedido foi enviado para análise do administrador.
-        </p>
-
-        <div className="card confirmacao-equipamento-card">
-          <div className="confirmacao-equipamento-info-grid">
-            <div>
-              <p className="confirmacao-equipamento-label">Protocolo</p>
-              <p className="confirmacao-equipamento-protocolo">{protocolo}</p>
-            </div>
-
-            {dados?.solicitante_nome && (
-              <div>
-                <p className="confirmacao-equipamento-label">Solicitante</p>
-                <p>{dados.solicitante_nome}</p>
-              </div>
-            )}
-
-            {dados?.equipamento_solicitado && (
-              <div>
-                <p className="confirmacao-equipamento-label">Equipamento</p>
-                <p>{dados.equipamento_solicitado}</p>
-              </div>
-            )}
-
-            {dados?.status && (
-              <div>
-                <p className="confirmacao-equipamento-label">Status</p>
-                <p>{dados.status}</p>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="confirmacao-equipamento-actions">
-          <Link to="/solicitar-equipamento" className="btn btn-primary">
-            Nova Solicitação
-          </Link>
-
-          <Link to="/" className="btn btn-secondary">
-            Voltar ao Início
-          </Link>
-        </div>
+      <div className="card portal-access">
+        <h1>Solicitação registrada</h1>
+        <p>Guarde seu protocolo:</p>
+        <strong>{protocolo}</strong>
+        <Link to={caminho("/chamados")}>Chamados da Empresa</Link>
+        <Link to={caminho()}>Voltar ao início</Link>
       </div>
     </PublicLayout>
   );

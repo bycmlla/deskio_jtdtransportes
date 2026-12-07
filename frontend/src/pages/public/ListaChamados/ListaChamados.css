@@ -50,15 +50,27 @@
   font-size: 13px;
 }
 
-.lista-chamados-cpf-card {
-  max-width: 520px;
-  margin: 0 auto;
+.chamados-empresa-filtros {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(180px, 1fr);
+  gap: 20px;
 }
 
-.lista-chamados-cpf-card form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+.chamados-empresa-tabela {
+  min-width: 760px;
+}
+
+.chamados-empresa-tabela td {
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.chamados-empresa-tabela time {
+  white-space: nowrap;
+}
+
+.chamados-empresa-tabela .badge {
+  white-space: nowrap;
 }
 
 .lista-chamados-filters-row {
@@ -69,6 +81,9 @@
 }
 
 @media (max-width: 640px) {
+  .chamados-empresa-filtros {
+    grid-template-columns: 1fr;
+  }
   .lista-chamados-status-select {
     max-width: 100%;
   }
@@ -76,7 +91,7 @@
   .lista-chamados-paginacao {
     flex-wrap: wrap;
   }
-  
+
   .lista-chamados-filters-row {
     align-items: stretch;
     flex-direction: column;

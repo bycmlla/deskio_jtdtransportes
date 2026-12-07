@@ -109,3 +109,32 @@
   background-color: #fef2f2;
   color: #b91c1c;
 }
+
+.abrir-chamado-orientacao {
+  margin-bottom: 8px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.abrir-chamado-orientacao ul {
+  margin: 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.abrir-chamado-orientacao li + li {
+  margin-top: 2px;
+}
+
+.abrir-chamado-ajuda {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.abrir-chamado-orientacao-anexo {
+  margin-top: 0;
+}

@@ -41,10 +41,6 @@ const CATEGORIAS_PADRAO = [
 
 const CATEGORIAS_COMPUTADOR = ["Notebook", "Desktop"];
 
-function limparCPF(cpf) {
-  return String(cpf || "").replace(/\D/g, "");
-}
-
 function normalizarVazio(valor) {
   const texto = String(valor || "").trim();
   return texto || null;
@@ -56,7 +52,9 @@ function normalizarDataCompra(valor) {
 
   const match = data.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) {
-    const erro = new Error("Data de compra inválida. Use o formato YYYY-MM-DD.");
+    const erro = new Error(
+      "Data de compra inválida. Use o formato YYYY-MM-DD.",
+    );
     erro.statusCode = 400;
     throw erro;
   }
@@ -73,7 +71,9 @@ function normalizarDataCompra(valor) {
     dataUtc.getUTCDate() === diaNumero;
 
   if (!dataValida) {
-    const erro = new Error("Data de compra inválida. Use o formato YYYY-MM-DD.");
+    const erro = new Error(
+      "Data de compra inválida. Use o formato YYYY-MM-DD.",
+    );
     erro.statusCode = 400;
     throw erro;
   }
@@ -99,63 +99,6 @@ async function garantirCategoriasPadrao() {
       }),
     ),
   );
-}
-
-function validarCPF(cpf) {
-  const cpfLimpo = limparCPF(cpf);
-
-  if (cpfLimpo.length !== 11) return false;
-  if (/^(\d)\1{10}$/.test(cpfLimpo)) return false;
-
-  let soma = 0;
-
-  for (let i = 0; i < 9; i++) {
-    soma += Number(cpfLimpo[i]) * (10 - i);
-  }
-
-  let resto = (soma * 10) % 11;
-  if (resto === 10) resto = 0;
-
-  if (resto !== Number(cpfLimpo[9])) return false;
-
-  soma = 0;
-
-  for (let i = 0; i < 10; i++) {
-    soma += Number(cpfLimpo[i]) * (11 - i);
-  }
-
-  resto = (soma * 10) % 11;
-  if (resto === 10) resto = 0;
-
-  return resto === Number(cpfLimpo[10]);
-}
-
-function limparWhatsApp(whatsapp) {
-  return String(whatsapp || "").replace(/[\s\-\(\)]/g, "");
-}
-
-function validarWhatsApp(whatsapp) {
-  return /^\+?[1-9]\d{7,14}$/.test(limparWhatsApp(whatsapp));
-}
-
-async function gerarProtocoloSolicitacao() {
-  const now = new Date();
-  const yy = String(now.getFullYear()).slice(2);
-  const mm = String(now.getMonth() + 1).padStart(2, "0");
-  const dd = String(now.getDate()).padStart(2, "0");
-  const letras = "ABCDEFGHJKLMNPQRSTUVWXYZ";
-
-  let tentativas = 0;
-  while (tentativas < 100) {
-    const seq = String(Math.floor(Math.random() * 9000) + 1000);
-    const letra = letras[Math.floor(Math.random() * letras.length)];
-    const protocolo = `EQ${yy}${mm}${dd}${seq}${letra}`;
-    const existe = await SolicitacaoEquipamento.findOne({ where: { protocolo } });
-    if (!existe) return protocolo;
-    tentativas++;
-  }
-
-  throw new Error("Não foi possível gerar protocolo único");
 }
 
 async function registrarHistorico({
@@ -211,80 +154,6 @@ function montarPayloadEquipamento(body) {
     observacoes: normalizarVazio(body.observacoes),
     data_atualizacao: new Date(),
   };
-}
-
-export async function criarSolicitacaoEquipamento(req, res) {
-  try {
-    const {
-      solicitante_nome,
-      solicitante_cpf,
-      solicitante_whatsapp,
-      setor_id,
-      equipamento_solicitado,
-      justificativa,
-      observacoes,
-    } = req.body;
-
-    if (
-      !solicitante_nome ||
-      !solicitante_cpf ||
-      !solicitante_whatsapp ||
-      !setor_id ||
-      !equipamento_solicitado ||
-      !justificativa
-    ) {
-      return res.status(400).json({ error: "Todos os campos obrigatórios devem ser preenchidos" });
-    }
-
-    if (!validarCPF(solicitante_cpf)) {
-      return res.status(400).json({ error: "CPF inválido" });
-    }
-
-    if (!validarWhatsApp(solicitante_whatsapp)) {
-      return res.status(400).json({ error: "WhatsApp inválido" });
-    }
-
-    if (String(justificativa).trim().length < 10) {
-      return res.status(400).json({
-        error: "Justificativa deve ter no mínimo 10 caracteres",
-      });
-    }
-
-    const setor = await Setor.findOne({ where: { id: setor_id, ativo: true } });
-    if (!setor) {
-      return res.status(400).json({ error: "Setor inválido ou inativo" });
-    }
-
-    const protocolo = await gerarProtocoloSolicitacao();
-    const cpfLimpo = limparCPF(solicitante_cpf);
-    const whatsappLimpo = limparWhatsApp(solicitante_whatsapp);
-
-    const solicitacao = await SolicitacaoEquipamento.create({
-      protocolo,
-      solicitante_nome,
-      solicitante_cpf: cpfLimpo,
-      solicitante_whatsapp: whatsappLimpo,
-      setor_id,
-      equipamento_solicitado,
-      justificativa,
-      observacoes: normalizarVazio(observacoes),
-      status: "Pendente",
-      data_solicitacao: new Date(),
-      data_atualizacao: new Date(),
-    });
-
-    return res.status(201).json({
-      protocolo: solicitacao.protocolo,
-      solicitante_nome: solicitacao.solicitante_nome,
-      solicitante_cpf: solicitacao.solicitante_cpf,
-      equipamento_solicitado: solicitacao.equipamento_solicitado,
-      status: solicitacao.status,
-      data_solicitacao: solicitacao.data_solicitacao,
-    });
-  } catch (err) {
-    console.error(err);
-    return res.status(500).json({ error: "Erro interno do servidor" });
-  }
 }
 
 export async function listarCategoriasEquipamentos(req, res) {
@@ -345,14 +214,14 @@ export async function listarEquipamentos(req, res) {
     if (categoria) where.categoria = categoria;
     if (busca) {
       where[Op.or] = [
-        { nome: { [Op.like]: `%${busca}%` } },
-        { categoria: { [Op.like]: `%${busca}%` } },
-        { codigo_identificador: { [Op.like]: `%${busca}%` } },
-        { numero_serie: { [Op.like]: `%${busca}%` } },
-        { patrimonio: { [Op.like]: `%${busca}%` } },
-        { usuario: { [Op.like]: `%${busca}%` } },
-        { ip: { [Op.like]: `%${busca}%` } },
-        { estacao: { [Op.like]: `%${busca}%` } },
+        { nome: { [Op.iLike]: `%${busca}%` } },
+        { categoria: { [Op.iLike]: `%${busca}%` } },
+        { codigo_identificador: { [Op.iLike]: `%${busca}%` } },
+        { numero_serie: { [Op.iLike]: `%${busca}%` } },
+        { patrimonio: { [Op.iLike]: `%${busca}%` } },
+        { usuario: { [Op.iLike]: `%${busca}%` } },
+        { ip: { [Op.iLike]: `%${busca}%` } },
+        { estacao: { [Op.iLike]: `%${busca}%` } },
       ];
     }
 
@@ -383,12 +252,12 @@ export async function listarComputadores(req, res) {
     if (status) where.status = status;
     if (busca) {
       where[Op.or] = [
-        { nome: { [Op.like]: `%${busca}%` } },
-        { codigo_identificador: { [Op.like]: `%${busca}%` } },
-        { usuario: { [Op.like]: `%${busca}%` } },
-        { ip: { [Op.like]: `%${busca}%` } },
-        { estacao: { [Op.like]: `%${busca}%` } },
-        { processador: { [Op.like]: `%${busca}%` } },
+        { nome: { [Op.iLike]: `%${busca}%` } },
+        { codigo_identificador: { [Op.iLike]: `%${busca}%` } },
+        { usuario: { [Op.iLike]: `%${busca}%` } },
+        { ip: { [Op.iLike]: `%${busca}%` } },
+        { estacao: { [Op.iLike]: `%${busca}%` } },
+        { processador: { [Op.iLike]: `%${busca}%` } },
       ];
     }
 
@@ -416,7 +285,9 @@ export async function criarEquipamento(req, res) {
 
     if (!payload.nome || !payload.categoria) {
       await transaction.rollback();
-      return res.status(400).json({ error: "Nome e categoria são obrigatórios" });
+      return res
+        .status(400)
+        .json({ error: "Nome e categoria são obrigatórios" });
     }
 
     if (!STATUS_EQUIPAMENTO.includes(payload.status)) {
@@ -462,7 +333,9 @@ export async function criarEquipamento(req, res) {
     }
 
     if (err.name === "SequelizeUniqueConstraintError") {
-      return res.status(400).json({ error: "Código identificador já cadastrado" });
+      return res
+        .status(400)
+        .json({ error: "Código identificador já cadastrado" });
     }
 
     console.error(err);
@@ -486,7 +359,9 @@ export async function editarEquipamento(req, res) {
 
     if (!payload.nome || !payload.categoria) {
       await transaction.rollback();
-      return res.status(400).json({ error: "Nome e categoria são obrigatórios" });
+      return res
+        .status(400)
+        .json({ error: "Nome e categoria são obrigatórios" });
     }
 
     if (!STATUS_EQUIPAMENTO.includes(payload.status)) {
@@ -514,8 +389,12 @@ export async function editarEquipamento(req, res) {
       descricao = `Status alterado de "${anterior.status}" para "${equipamento.status}"`;
 
       if (equipamento.status === "Baixado") tipoEvento = "baixa";
-      else if (equipamento.status === "Em manutenção") tipoEvento = "envio_manutencao";
-      else if (anterior.status === "Em manutenção" && equipamento.status === "Disponível") {
+      else if (equipamento.status === "Em manutenção")
+        tipoEvento = "envio_manutencao";
+      else if (
+        anterior.status === "Em manutenção" &&
+        equipamento.status === "Disponível"
+      ) {
         tipoEvento = "retorno_manutencao";
       }
     }
@@ -539,7 +418,9 @@ export async function editarEquipamento(req, res) {
     }
 
     if (err.name === "SequelizeUniqueConstraintError") {
-      return res.status(400).json({ error: "Código identificador já cadastrado" });
+      return res
+        .status(400)
+        .json({ error: "Código identificador já cadastrado" });
     }
 
     console.error(err);
@@ -605,7 +486,11 @@ export async function historicoEquipamento(req, res) {
       where: { equipamento_id: id },
       include: [
         { model: UsuarioAdmin, as: "usuario", attributes: ["nome"] },
-        { model: SolicitacaoEquipamento, as: "solicitacao", attributes: ["protocolo"] },
+        {
+          model: SolicitacaoEquipamento,
+          as: "solicitacao",
+          attributes: ["protocolo"],
+        },
       ],
       order: [["data_evento", "DESC"]],
     });
@@ -630,7 +515,11 @@ export async function listarMovimentacoesEquipamentos(req, res) {
       include: [
         { model: Equipamento, as: "equipamento" },
         { model: UsuarioAdmin, as: "usuario", attributes: ["nome"] },
-        { model: SolicitacaoEquipamento, as: "solicitacao", attributes: ["protocolo"] },
+        {
+          model: SolicitacaoEquipamento,
+          as: "solicitacao",
+          attributes: ["protocolo"],
+        },
       ],
       order: [["data_evento", "DESC"]],
       limit: 200,
@@ -647,16 +536,15 @@ export async function listarSolicitacoesEquipamentos(req, res) {
   try {
     const { status, busca } = req.query;
     const where = {};
+    if (req.query.empresa_id) where.empresa_id = Number(req.query.empresa_id);
 
     if (status) where.status = status;
     if (busca) {
-      const cpfBusca = limparCPF(busca);
       const or = [
-        { protocolo: { [Op.like]: `%${busca}%` } },
-        { solicitante_nome: { [Op.like]: `%${busca}%` } },
-        { equipamento_solicitado: { [Op.like]: `%${busca}%` } },
+        { protocolo: { [Op.iLike]: `%${busca}%` } },
+        { solicitante_nome: { [Op.iLike]: `%${busca}%` } },
+        { equipamento_solicitado: { [Op.iLike]: `%${busca}%` } },
       ];
-      if (cpfBusca) or.push({ solicitante_cpf: { [Op.like]: `%${cpfBusca}%` } });
       where[Op.or] = or;
     }
 
@@ -692,7 +580,8 @@ export async function alterarStatusSolicitacaoEquipamento(req, res) {
 
     const updates = {
       status,
-      observacoes_admin: normalizarVazio(observacoes_admin) || solicitacao.observacoes_admin,
+      observacoes_admin:
+        normalizarVazio(observacoes_admin) || solicitacao.observacoes_admin,
       data_atualizacao: new Date(),
     };
 
@@ -715,7 +604,9 @@ export async function entregarSolicitacaoEquipamento(req, res) {
     const { id } = req.params;
     const { equipamento_id, observacoes } = req.body;
 
-    const solicitacao = await SolicitacaoEquipamento.findByPk(id, { transaction });
+    const solicitacao = await SolicitacaoEquipamento.findByPk(id, {
+      transaction,
+    });
     if (!solicitacao) {
       await transaction.rollback();
       return res.status(404).json({ error: "Solicitação não encontrada" });
@@ -733,15 +624,18 @@ export async function entregarSolicitacaoEquipamento(req, res) {
 
     if (!equipamento) {
       await transaction.rollback();
-      return res.status(400).json({ error: "Equipamento indisponível para entrega" });
+      return res
+        .status(400)
+        .json({ error: "Equipamento indisponível para entrega" });
     }
 
     const alocacao = await EquipamentoAlocado.create(
       {
         equipamento_id: equipamento.id,
         solicitacao_id: solicitacao.id,
+        empresa_id: solicitacao.empresa_id,
+        colaborador_id: solicitacao.colaborador_id,
         colaborador_nome: solicitacao.solicitante_nome,
-        colaborador_cpf: solicitacao.solicitante_cpf,
         colaborador_whatsapp: solicitacao.solicitante_whatsapp,
         setor_id: solicitacao.setor_id,
         data_entrega: new Date(),
@@ -762,7 +656,8 @@ export async function entregarSolicitacaoEquipamento(req, res) {
         equipamento_id: equipamento.id,
         data_aprovacao: solicitacao.data_aprovacao || new Date(),
         data_entrega: new Date(),
-        observacoes_admin: normalizarVazio(observacoes) || solicitacao.observacoes_admin,
+        observacoes_admin:
+          normalizarVazio(observacoes) || solicitacao.observacoes_admin,
         data_atualizacao: new Date(),
       },
       { transaction },
@@ -777,7 +672,6 @@ export async function entregarSolicitacaoEquipamento(req, res) {
       descricao: `Equipamento entregue para ${solicitacao.solicitante_nome}`,
       dados: {
         colaborador_nome: solicitacao.solicitante_nome,
-        colaborador_cpf: solicitacao.solicitante_cpf,
         observacoes: normalizarVazio(observacoes),
       },
       transaction,
@@ -799,11 +693,7 @@ export async function listarEquipamentosAlocados(req, res) {
 
     if (status) where.status = status;
     if (busca) {
-      const cpfBusca = limparCPF(busca);
-      const or = [
-        { colaborador_nome: { [Op.like]: `%${busca}%` } },
-      ];
-      if (cpfBusca) or.push({ colaborador_cpf: { [Op.like]: `%${cpfBusca}%` } });
+      const or = [{ colaborador_nome: { [Op.iLike]: `%${busca}%` } }];
       where[Op.or] = or;
     }
 
@@ -812,7 +702,11 @@ export async function listarEquipamentosAlocados(req, res) {
       include: [
         { model: Equipamento, as: "equipamento" },
         { model: Setor, as: "setor", attributes: ["nome"] },
-        { model: SolicitacaoEquipamento, as: "solicitacao", attributes: ["protocolo"] },
+        {
+          model: SolicitacaoEquipamento,
+          as: "solicitacao",
+          attributes: ["protocolo"],
+        },
       ],
       order: [["data_entrega", "DESC"]],
     });
@@ -881,7 +775,6 @@ export async function registrarDevolucaoEquipamento(req, res) {
       descricao: `Equipamento devolvido por ${alocacao.colaborador_nome} e marcado como ${destino_status}`,
       dados: {
         colaborador_nome: alocacao.colaborador_nome,
-        colaborador_cpf: alocacao.colaborador_cpf,
         destino_status,
         observacoes: normalizarVazio(observacoes),
       },

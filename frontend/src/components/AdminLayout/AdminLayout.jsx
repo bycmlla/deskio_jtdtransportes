@@ -1,4 +1,5 @@
 import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useEffect } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import "./AdminLayout.css";
 import DashboardIcon from "../../assets/icons/dashboard.png";
@@ -8,6 +9,18 @@ import SetoresIcon from "../../assets/icons/setor.png";
 const navItems = [
   { to: "/admin", label: "Dashboard", icon: DashboardIcon },
   { to: "/admin/chamados", label: "Chamados", icon: ChamadosIcon },
+  {
+    to: "/admin/chamados-por-empresa",
+    label: "Chamados por empresa",
+    icon: ChamadosIcon,
+  },
+  { to: "/admin/colaboradores", label: "Colaboradores", icon: SetoresIcon },
+  { to: "/admin/empresas", label: "Empresas", icon: SetoresIcon },
+  {
+    to: "/admin/historico-pendente",
+    label: "Histórico pendente",
+    icon: ChamadosIcon,
+  },
   {
     label: "Almoxarifado",
     icon: SetoresIcon,
@@ -26,6 +39,9 @@ const navItems = [
 ];
 
 export default function AdminLayout({ children }) {
+  useEffect(() => {
+    document.title = "Deskio - Administração";
+  }, []);
   const { usuario, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -43,7 +59,7 @@ export default function AdminLayout({ children }) {
             <div className="admin-brand-logo">D</div>
 
             <div>
-              <div className="admin-brand-title">Deskio - JTD Transportes</div>
+              <div className="admin-brand-title">Deskio</div>
               <div className="admin-brand-subtitle">Painel Admin</div>
             </div>
           </div>
@@ -101,7 +117,8 @@ export default function AdminLayout({ children }) {
 
             const active =
               location.pathname === item.to ||
-              (item.to !== "/admin" && location.pathname.startsWith(item.to));
+              (item.to !== "/admin" &&
+                location.pathname.startsWith(item.to + "/"));
 
             return (
               <Link

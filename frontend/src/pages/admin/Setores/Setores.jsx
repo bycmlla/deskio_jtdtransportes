@@ -11,6 +11,9 @@ export default function Setores() {
   const [editando, setEditando] = useState(null);
   const [nomeEdit, setNomeEdit] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [empresas, setEmpresas] = useState([]);
+  const [empresaId, setEmpresaId] = useState("");
+  const [erro, setErro] = useState("");
 
   async function carregar() {
     const r = await api.get("/admin/setores");
@@ -19,7 +22,11 @@ export default function Setores() {
   }
 
   useEffect(() => {
-    carregar();
+    carregar().catch(() => setErro("Não foi possível carregar os setores."));
+    api
+      .get("/admin/empresas")
+      .then((r) => setEmpresas(r.data))
+      .catch(() => setErro("Não foi possível carregar as empresas."));
   }, []);
 
   async function criarSetor() {
@@ -27,7 +34,13 @@ export default function Setores() {
 
     setSalvando(true);
 
-    await api.post("/admin/setores", { nome });
+    try {
+      await api.post("/admin/setores", { nome, empresa_id: Number(empresaId) });
+    } catch (e) {
+      setErro(e.response?.data?.error || "Não foi possível criar o setor.");
+      setSalvando(false);
+      return;
+    }
 
     setNome("");
     await carregar();
@@ -52,6 +65,11 @@ export default function Setores() {
 
   return (
     <AdminLayout>
+      {erro && (
+        <p className="alert alert-error" role="alert">
+          {erro}
+        </p>
+      )}
       <div className="page-header">
         <div>
           <h1 className="page-title">Setores</h1>
@@ -72,6 +90,7 @@ export default function Setores() {
               <thead>
                 <tr>
                   <th>Nome</th>
+                  <th>Empresa</th>
                   <th>Status</th>
                   <th>Criado em</th>
                   <th>Ações</th>
@@ -110,6 +129,9 @@ export default function Setores() {
                       )}
                     </td>
 
+                    <td>
+                      {setor.empresa?.nome || "Pendente de classificação"}
+                    </td>
                     <td>
                       <span
                         className={
@@ -158,6 +180,22 @@ export default function Setores() {
         <div>
           <div className="card">
             <h3 className="setores-card-title">Novo Setor</h3>
+            <div className="form-group">
+              <label htmlFor="setor-empresa">Empresa *</label>
+              <select
+                id="setor-empresa"
+                value={empresaId}
+                onChange={(e) => setEmpresaId(e.target.value)}
+                required
+              >
+                <option value="">Selecione a empresa</option>
+                {empresas.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.nome}
+                  </option>
+                ))}
+              </select>
+            </div>
 
             <div className="form-group">
               <label>Nome do Setor</label>
@@ -173,7 +211,7 @@ export default function Setores() {
             <button
               className="btn btn-primary setores-create-button"
               onClick={criarSetor}
-              disabled={salvando || !nome.trim()}
+              disabled={salvando || !nome.trim() || !empresaId}
             >
               {salvando ? "Criando..." : "+ Criar Setor"}
             </button>

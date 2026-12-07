@@ -8,7 +8,11 @@ import {
   UsuarioAdmin,
   HistoricoChamado,
   ObservacaoInterna,
+  Empresa,
+  Colaborador,
+  AnexoChamado,
 } from "../models/index.js";
+import { empresaValida } from "./empresasAdminController.js";
 
 export async function login(req, res) {
   try {
@@ -89,16 +93,16 @@ export async function dashboard(req, res) {
         ROUND(
           CASE
             WHEN COUNT(c.id) = 0 THEN 0
-            ELSE (SUM(CASE WHEN c.status = 'Fechado' THEN 1 ELSE 0 END) / COUNT(c.id)) * 100
+            ELSE (SUM(CASE WHEN c.status = 'Fechado' THEN 1 ELSE 0 END) * 100.0 / COUNT(c.id))
           END,
           2
-        ) AS porcentagemFechados
-      FROM setor s
-      LEFT JOIN chamado c ON c.setor_id = s.id
+        ) AS "porcentagemFechados"
+      FROM setores s
+      LEFT JOIN chamados c ON c.setor_id = s.id
       GROUP BY s.id, s.nome
       ORDER BY total DESC, s.nome ASC
       `,
-      { type: QueryTypes.SELECT }
+      { type: QueryTypes.SELECT },
     );
 
     const chamadosPorDia = await sequelize.query(
@@ -106,35 +110,36 @@ export async function dashboard(req, res) {
       SELECT
         DATE(data_abertura) AS data,
         COUNT(id) AS total
-      FROM chamado
-      WHERE data_abertura >= DATE_SUB(CURDATE(), INTERVAL 14 DAY)
+      FROM chamados
+      WHERE data_abertura >= CURRENT_DATE - INTERVAL '14 days'
       GROUP BY DATE(data_abertura)
       ORDER BY data ASC
       `,
-      { type: QueryTypes.SELECT }
+      { type: QueryTypes.SELECT },
     );
 
     const mediaResult = await sequelize.query(
       `
       SELECT
-        ROUND(COUNT(id) / GREATEST(DATEDIFF(CURDATE(), MIN(DATE(data_abertura))) + 1, 1), 2) AS media
-      FROM chamado
+        ROUND(COUNT(id)::numeric / GREATEST(CURRENT_DATE - MIN(DATE(data_abertura)) + 1, 1), 2) AS media
+      FROM chamados
       `,
-      { type: QueryTypes.SELECT }
+      { type: QueryTypes.SELECT },
     );
 
     const tempoMedioResult = await sequelize.query(
       `
       SELECT
-        ROUND(AVG(TIMESTAMPDIFF(HOUR, data_abertura, data_fechamento)), 2) AS horas
-      FROM chamado
+        ROUND(AVG(EXTRACT(EPOCH FROM (data_fechamento - data_abertura)) / 3600), 2) AS horas
+      FROM chamados
       WHERE status = 'Fechado'
         AND data_fechamento IS NOT NULL
       `,
-      { type: QueryTypes.SELECT }
+      { type: QueryTypes.SELECT },
     );
 
-    const taxaFechamento = total > 0 ? Number(((fechados / total) * 100).toFixed(2)) : 0;
+    const taxaFechamento =
+      total > 0 ? Number(((fechados / total) * 100).toFixed(2)) : 0;
 
     return res.json({
       total,
@@ -183,6 +188,10 @@ export async function listarChamados(req, res) {
       limit = 20,
     } = req.query;
     const where = {};
+    if (req.query.empresa_id) where.empresa_id = Number(req.query.empresa_id);
+    if (req.query.colaborador_id)
+      where.colaborador_id = Number(req.query.colaborador_id);
+    if (req.query.sem_colaborador === "true") where.colaborador_id = null;
     if (protocolo) where.protocolo = { [Op.iLike]: `%${protocolo}%` };
     if (solicitante)
       where.solicitante_nome = { [Op.iLike]: `%${solicitante}%` };
@@ -203,6 +212,8 @@ export async function listarChamados(req, res) {
     const chamados = await Chamado.findAndCountAll({
       where,
       include: [
+        { model: Empresa, as: "empresa", attributes: ["id", "nome", "slug"] },
+        { model: Colaborador, as: "colaborador", attributes: ["id", "nome"] },
         { model: Setor, as: "setor", attributes: ["nome"] },
         { model: UsuarioAdmin, as: "tecnico", attributes: ["id", "nome"] },
       ],
@@ -227,6 +238,13 @@ export async function detalhesChamado(req, res) {
     const { id } = req.params;
     const chamado = await Chamado.findByPk(id, {
       include: [
+        { model: Empresa, as: "empresa", attributes: ["id", "nome", "slug"] },
+        { model: Colaborador, as: "colaborador", attributes: ["id", "nome"] },
+        {
+          model: AnexoChamado,
+          as: "anexos",
+          attributes: ["id", "nome", "tipo", "tamanho"],
+        },
         { model: Setor, as: "setor", attributes: ["nome"] },
         { model: UsuarioAdmin, as: "tecnico", attributes: ["id", "nome"] },
       ],
@@ -377,7 +395,13 @@ export async function historicoChamado(req, res) {
 // Setores Admin
 export async function listarSetoresAdmin(req, res) {
   try {
-    const setores = await Setor.findAll({ order: [["nome", "ASC"]] });
+    const setores = await Setor.findAll({
+      where: req.query.empresa_id
+        ? { empresa_id: Number(req.query.empresa_id) }
+        : {},
+      include: [{ model: Empresa, as: "empresa", attributes: ["id", "nome"] }],
+      order: [["nome", "ASC"]],
+    });
     return res.json(setores);
   } catch (err) {
     return res.status(500).json({ error: "Erro interno" });
@@ -388,15 +412,19 @@ export async function criarSetor(req, res) {
   try {
     const { nome } = req.body;
     if (!nome) return res.status(400).json({ error: "Nome é obrigatório" });
+    const empresa = await empresaValida(req.body.empresa_id);
     const setor = await Setor.create({
       nome,
+      empresa_id: empresa.id,
       ativo: true,
       data_criacao: new Date(),
       data_atualizacao: new Date(),
     });
     return res.status(201).json(setor);
   } catch (err) {
-    return res.status(500).json({ error: "Erro interno" });
+    return res
+      .status(err.status || 500)
+      .json({ error: err.status ? err.message : "Erro interno" });
   }
 }
 

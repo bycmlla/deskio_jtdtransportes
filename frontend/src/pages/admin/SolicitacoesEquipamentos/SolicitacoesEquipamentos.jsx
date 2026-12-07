@@ -66,9 +66,12 @@ export default function SolicitacoesEquipamentos() {
     setErro("");
 
     try {
-      await api.patch(`/admin/solicitacoes-equipamentos/${solicitacao.id}/status`, {
-        status,
-      });
+      await api.patch(
+        `/admin/solicitacoes-equipamentos/${solicitacao.id}/status`,
+        {
+          status,
+        },
+      );
       await carregar();
       setMensagem(`Solicitação ${status.toLowerCase()} com sucesso.`);
     } catch (err) {
@@ -91,9 +94,12 @@ export default function SolicitacoesEquipamentos() {
     setErro("");
 
     try {
-      await api.post(`/admin/solicitacoes-equipamentos/${solicitacao.id}/entregar`, {
-        equipamento_id: equipamentoId,
-      });
+      await api.post(
+        `/admin/solicitacoes-equipamentos/${solicitacao.id}/entregar`,
+        {
+          equipamento_id: equipamentoId,
+        },
+      );
       setEntregas((atuais) => ({ ...atuais, [solicitacao.id]: "" }));
       await carregar();
       setMensagem("Equipamento entregue e alocado ao colaborador.");
@@ -123,7 +129,7 @@ export default function SolicitacoesEquipamentos() {
       <div className="card solicitacoes-equipamentos-filtros-card">
         <div className="solicitacoes-equipamentos-filtros-grid">
           <input
-            placeholder="Buscar por protocolo, solicitante, CPF ou equipamento"
+            placeholder="Buscar por protocolo, solicitante ou equipamento"
             value={filtros.busca}
             onChange={(e) =>
               setFiltros((atual) => ({ ...atual, busca: e.target.value }))
@@ -160,7 +166,6 @@ export default function SolicitacoesEquipamentos() {
                 <tr>
                   <th>Protocolo</th>
                   <th>Solicitante</th>
-                  <th>CPF</th>
                   <th>WhatsApp</th>
                   <th>Setor</th>
                   <th>Equipamento</th>
@@ -179,7 +184,6 @@ export default function SolicitacoesEquipamentos() {
                     <td className="solicitacoes-equipamentos-primary">
                       {solicitacao.solicitante_nome}
                     </td>
-                    <td>{solicitacao.solicitante_cpf}</td>
                     <td>{solicitacao.solicitante_whatsapp}</td>
                     <td>{solicitacao.setor?.nome || "-"}</td>
                     <td>
@@ -201,14 +205,18 @@ export default function SolicitacoesEquipamentos() {
                             <button
                               className="btn btn-ghost btn-sm solicitacoes-equipamentos-success"
                               disabled={acaoLoading}
-                              onClick={() => alterarStatus(solicitacao, "Aprovada")}
+                              onClick={() =>
+                                alterarStatus(solicitacao, "Aprovada")
+                              }
                             >
                               Aprovar
                             </button>
                             <button
                               className="btn btn-ghost btn-sm solicitacoes-equipamentos-danger"
                               disabled={acaoLoading}
-                              onClick={() => alterarStatus(solicitacao, "Recusada")}
+                              onClick={() =>
+                                alterarStatus(solicitacao, "Recusada")
+                              }
                             >
                               Recusar
                             </button>
@@ -228,7 +236,10 @@ export default function SolicitacoesEquipamentos() {
                             >
                               <option value="">Selecionar equipamento</option>
                               {equipamentosDisponiveis.map((equipamento) => (
-                                <option key={equipamento.id} value={equipamento.id}>
+                                <option
+                                  key={equipamento.id}
+                                  value={equipamento.id}
+                                >
                                   {equipamento.nome}
                                   {getCodigo(equipamento)
                                     ? ` - ${getCodigo(equipamento)}`
@@ -247,11 +258,15 @@ export default function SolicitacoesEquipamentos() {
                           </div>
                         )}
 
-                        {["Pendente", "Aprovada"].includes(solicitacao.status) && (
+                        {["Pendente", "Aprovada"].includes(
+                          solicitacao.status,
+                        ) && (
                           <button
                             className="btn btn-ghost btn-sm solicitacoes-equipamentos-danger"
                             disabled={acaoLoading}
-                            onClick={() => alterarStatus(solicitacao, "Cancelada")}
+                            onClick={() =>
+                              alterarStatus(solicitacao, "Cancelada")
+                            }
                           >
                             Cancelar
                           </button>

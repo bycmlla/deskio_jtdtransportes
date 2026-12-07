@@ -1,0 +1,116 @@
+.portal-note {
+  color: var(--text-secondary);
+  margin: 12px 0 22px;
+  line-height: 1.65;
+}
+.portal-access {
+  max-width: 620px;
+  margin: 40px auto;
+  display: grid;
+  gap: 20px;
+}
+.portal-form {
+  max-width: 900px;
+  margin: auto;
+}
+.portal-form .card {
+  margin-bottom: 20px;
+}
+.portal-form .form-group {
+  margin-bottom: 18px;
+}
+.portal-anexos {
+  margin: 24px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.portal-anexos h3,
+.portal-anexos p {
+  width: 100%;
+}
+.portal-preview {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.portal-preview figure {
+  max-width: 180px;
+}
+.portal-preview img {
+  width: 180px;
+  height: 110px;
+  object-fit: contain;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.portal-preview figcaption {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.portal-toolbar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.portal-toolbar select {
+  min-width: 190px;
+}
+.portal-company-filter {
+  border: 1px solid var(--accent);
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.portal-company-filter label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.portal-admin-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.portal-admin-form button,
+.portal-admin-form .alert {
+  align-self: end;
+}
+.portal-admin-form .full-row {
+  grid-column: 1/-1;
+}
+.portal-table td small {
+  display: block;
+  color: var(--text-secondary);
+}
+.portal-table input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+}
+.portal-empty {
+  padding: 24px;
+  color: var(--text-secondary);
+}
+@media (max-width: 760px) {
+  .portal-admin-form {
+    grid-template-columns: 1fr;
+  }
+  .portal-toolbar {
+    align-items: stretch;
+  }
+  .portal-toolbar select {
+    width: 100%;
+  }
+  .portal-form {
+    width: 100%;
+  }
+  .portal-company-filter {
+    padding: 14px;
+  }
+  .public-header-actions {
+    flex-wrap: wrap;
+  }
+}

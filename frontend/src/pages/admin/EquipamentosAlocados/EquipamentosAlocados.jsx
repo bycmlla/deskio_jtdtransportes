@@ -71,7 +71,10 @@ export default function EquipamentosAlocados() {
     setErro("");
 
     try {
-      await api.patch(`/admin/equipamentos-alocados/${alocacao.id}/devolver`, dados);
+      await api.patch(
+        `/admin/equipamentos-alocados/${alocacao.id}/devolver`,
+        dados,
+      );
       setDevolucoes((atuais) => ({ ...atuais, [alocacao.id]: undefined }));
       await carregar();
       setMensagem("Devolução registrada com sucesso.");
@@ -101,7 +104,7 @@ export default function EquipamentosAlocados() {
       <div className="card equipamentos-alocados-filtros-card">
         <div className="equipamentos-alocados-filtros-grid">
           <input
-            placeholder="Buscar por colaborador ou CPF"
+            placeholder="Buscar por colaborador"
             value={filtros.busca}
             onChange={(e) =>
               setFiltros((atual) => ({ ...atual, busca: e.target.value }))
@@ -133,7 +136,6 @@ export default function EquipamentosAlocados() {
               <thead>
                 <tr>
                   <th>Colaborador</th>
-                  <th>CPF</th>
                   <th>Setor</th>
                   <th>Equipamento</th>
                   <th>Código identificador</th>
@@ -156,7 +158,6 @@ export default function EquipamentosAlocados() {
                       <td className="equipamentos-alocados-primary">
                         {alocacao.colaborador_nome}
                       </td>
-                      <td>{alocacao.colaborador_cpf}</td>
                       <td>{alocacao.setor?.nome || "-"}</td>
                       <td>
                         <div className="equipamentos-alocados-item">

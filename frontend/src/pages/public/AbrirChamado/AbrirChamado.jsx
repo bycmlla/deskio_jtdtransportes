@@ -1,295 +1,204 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
-import api from "../../../services/api";
 import PublicLayout from "../../../components/PublicLayout/PublicLayout";
+import SolicitanteFields from "../../../components/SolicitanteFields";
+import { usePortal } from "../../../contexts/PortalContext";
 import "./AbrirChamado.css";
-
-const EMPRESA_FIXA = {
-  nome: "JTD Transportes LTDA",
-  documento: "18.805.360/0001-26",
-};
-
-function validarCPF(cpf) {
-  const cpfLimpo = cpf.replace(/\D/g, "");
-
-  if (cpfLimpo.length !== 11) return false;
-  if (/^(\d)\1{10}$/.test(cpfLimpo)) return false;
-
-  let soma = 0;
-
-  for (let i = 0; i < 9; i++) {
-    soma += Number(cpfLimpo[i]) * (10 - i);
-  }
-
-  let resto = (soma * 10) % 11;
-  if (resto === 10) resto = 0;
-
-  if (resto !== Number(cpfLimpo[9])) return false;
-
-  soma = 0;
-
-  for (let i = 0; i < 10; i++) {
-    soma += Number(cpfLimpo[i]) * (11 - i);
-  }
-
-  resto = (soma * 10) % 11;
-  if (resto === 10) resto = 0;
-
-  return resto === Number(cpfLimpo[10]);
-}
-
-const schema = z.object({
-  setor_id: z.string().min(1, "Selecione um setor"),
-
-  solicitante_nome: z.string().min(2, "Nome do solicitante obrigatório"),
-
-  solicitante_cpf: z
-    .string()
-    .min(11, "CPF obrigatório")
-    .refine((cpf) => validarCPF(cpf), "CPF inválido"),
-
-  solicitante_whatsapp: z
-    .string()
-    .min(10, "WhatsApp inválido")
-    .regex(/^[\d\s\+\-\(\)]{10,20}$/, "WhatsApp inválido"),
-
-  titulo: z.string().min(5, "Título obrigatório (mín. 5 caracteres)"),
-
-  descricao: z.string().min(10, "Descrição deve ter no mínimo 10 caracteres"),
-
-  prioridade: z.enum(["Baixa", "Média", "Alta"], {
-    required_error: "Selecione o nível de prioridade",
-    invalid_type_error: "Selecione o nível de prioridade",
-  }),
-});
-
 export default function AbrirChamado() {
-  const navigate = useNavigate();
-  const [setores, setSetores] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [apiError, setApiError] = useState("");
-
-  const {
-    register,
-    handleSubmit,
-    watch,
-    formState: { errors },
-  } = useForm({
-    resolver: zodResolver(schema),
-    defaultValues: { prioridade: "Baixa" },
+  const { empresa, cliente, caminho } = usePortal(),
+    navigate = useNavigate();
+  const [dados, setDados] = useState({
+    solicitante_nome: "",
+    solicitante_whatsapp: "",
+    setor_id: "",
+    titulo: "",
+    descricao: "",
+    prioridade: "Baixa",
   });
-
-  const prioridadeSelecionada = watch("prioridade");
-
+  const [prints, setPrints] = useState([]),
+    [previews, setPreviews] = useState([]),
+    [erro, setErro] = useState(""),
+    [loading, setLoading] = useState(false);
   useEffect(() => {
-    api
-      .get("/setores")
-      .then((r) => {
-        console.log("Setores retornados:", r.data);
-        setSetores(r.data);
-      })
-      .catch((err) => {
-        console.error("Erro ao buscar setores:", err);
-      });
-  }, []);
-
-  function limparCPF(cpf) {
-    return String(cpf || "").replace(/\D/g, "");
+    const urls = prints.map((file) => ({
+      nome: file.name,
+      url: URL.createObjectURL(file),
+    }));
+    setPreviews(urls);
+    return () => urls.forEach((p) => URL.revokeObjectURL(p.url));
+  }, [prints]);
+  function adicionar(files) {
+    const novos = Array.from(files);
+    if (
+      prints.length + novos.length > 3 ||
+      novos.some(
+        (f) =>
+          f.size > 5 * 1024 * 1024 ||
+          !["image/png", "image/jpeg", "image/webp"].includes(f.type),
+      )
+    ) {
+      setErro("Anexe até 3 prints PNG, JPEG ou WebP de até 5 MB cada.");
+      return;
+    }
+    setErro("");
+    setPrints((p) => [...p, ...novos]);
   }
-
-  async function onSubmit(data) {
+  async function enviar(e) {
+    e.preventDefault();
+    setErro("");
     setLoading(true);
-    setApiError("");
-
-    const cpfLimpo = limparCPF(data.solicitante_cpf);
-
-    const payload = {
-      ...data,
-      solicitante_cpf: cpfLimpo,
-      empresa_nome: EMPRESA_FIXA.nome,
-      empresa_documento: EMPRESA_FIXA.documento,
-    };
-
     try {
-      const res = await api.post("/chamados", payload);
-
-      sessionStorage.setItem("cpf_chamados", cpfLimpo);
-
-      navigate(`/chamado/confirmacao/${res.data.protocolo}`, {
-        state: {
-          ...res.data,
-          solicitante_cpf: cpfLimpo,
-        },
+      const payload = new FormData();
+      Object.entries(dados).forEach(([k, v]) => {
+        if (v !== undefined) payload.append(k, v);
       });
-    } catch (err) {
-      setApiError(
-        err.response?.data?.error || "Erro ao abrir chamado. Tente novamente.",
-      );
+      prints.forEach((file) => payload.append("prints", file));
+      const { data } = await cliente.post("/chamados", payload);
+      navigate(caminho("/chamado/confirmacao/" + data.protocolo), {
+        state: data,
+      });
+    } catch (e) {
+      setErro(e.response?.data?.error || "Não foi possível abrir o chamado.");
     } finally {
       setLoading(false);
     }
   }
-
+  const atualizar = (e) =>
+    setDados((d) => ({ ...d, [e.target.name]: e.target.value }));
   return (
     <PublicLayout>
-      <div className="abrir-chamado-container">
+      <div className="abrir-chamado-container portal-form">
         <div className="abrir-chamado-header">
           <h1 className="abrir-chamado-title">Abrir Chamado</h1>
-
           <p className="abrir-chamado-subtitle">
-            Preencha o formulário para registrar sua solicitação de suporte.
+            Suporte de TI · {empresa.nome}
           </p>
         </div>
-
-        {apiError && <div className="alert alert-error">{apiError}</div>}
-
-        <form onSubmit={handleSubmit(onSubmit)}>
-          <div className="card abrir-chamado-card">
-            <h3 className="abrir-chamado-section-title">Dados da Empresa</h3>
-
-            <div className="abrir-chamado-empresa-fixa">
-              <div>
-                <span className="abrir-chamado-empresa-label">Empresa</span>
-                <strong>{EMPRESA_FIXA.nome}</strong>
-              </div>
-
-              <div>
-                <span className="abrir-chamado-empresa-label">CNPJ</span>
-                <strong>{EMPRESA_FIXA.documento}</strong>
-              </div>
-            </div>
-
-            <div className="abrir-chamado-form-grid">
-              <div className="form-group abrir-chamado-full-row">
-                <label>Setor *</label>
-
-                <select {...register("setor_id")}>
-                  <option value="">Selecione o setor</option>
-
-                  {setores.map((setor) => (
-                    <option key={setor.id} value={setor.id}>
-                      {setor.nome}
-                    </option>
-                  ))}
-                </select>
-
-                {errors.setor_id && (
-                  <p className="error-msg">{errors.setor_id.message}</p>
-                )}
-              </div>
-            </div>
+        {erro && (
+          <div className="alert alert-error" role="alert">
+            {erro}
           </div>
-
-          <div className="card abrir-chamado-card">
-            <h3 className="abrir-chamado-section-title">
-              Dados do Solicitante
-            </h3>
-
-            <div className="abrir-chamado-form-grid">
-              <div className="form-group abrir-chamado-full-row">
-                <label>Nome Completo *</label>
-
-                <input
-                  {...register("solicitante_nome")}
-                  placeholder="Seu nome completo"
-                />
-
-                {errors.solicitante_nome && (
-                  <p className="error-msg">{errors.solicitante_nome.message}</p>
-                )}
-              </div>
-
-              <div className="form-group abrir-chamado-full-row">
-                <label>CPF *</label>
-
-                <input
-                  {...register("solicitante_cpf")}
-                  placeholder="000.000.000-00"
-                />
-
-                {errors.solicitante_cpf && (
-                  <p className="error-msg">{errors.solicitante_cpf.message}</p>
-                )}
-              </div>
-
-              <div className="form-group abrir-chamado-full-row">
-                <label>WhatsApp *</label>
-
-                <input
-                  {...register("solicitante_whatsapp")}
-                  placeholder="(11) 99999-9999"
-                />
-
-                {errors.solicitante_whatsapp && (
-                  <p className="error-msg">
-                    {errors.solicitante_whatsapp.message}
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="card abrir-chamado-card abrir-chamado-details-card">
-            <h3 className="abrir-chamado-section-title">
-              Detalhes do Problema
-            </h3>
-
+        )}
+        <form
+          onSubmit={enviar}
+          onPaste={(e) => {
+            if (e.clipboardData.files.length) {
+              e.preventDefault();
+              adicionar(e.clipboardData.files);
+            }
+          }}
+        >
+          <SolicitanteFields dados={dados} setDados={setDados} />
+          <section className="card abrir-chamado-card">
+            <h2 className="abrir-chamado-section-title">
+              Detalhes do problema
+            </h2>
             <div className="form-group">
-              <label>Título *</label>
-
+              <label htmlFor="titulo">Título *</label>
               <input
-                {...register("titulo")}
-                placeholder="Descreva brevemente o problema"
+                id="titulo"
+                name="titulo"
+                value={dados.titulo}
+                onChange={atualizar}
+                minLength={5}
+                maxLength={200}
+                required
               />
-
-              {errors.titulo && (
-                <p className="error-msg">{errors.titulo.message}</p>
-              )}
             </div>
-
             <div className="form-group">
-              <label>Descrição detalhada *</label>
-
-              <textarea
-                {...register("descricao")}
-                rows={5}
-                placeholder="Descreva com detalhes o que está acontecendo, quando começou, e qualquer informação relevante..."
-              />
-
-              {errors.descricao && (
-                <p className="error-msg">{errors.descricao.message}</p>
-              )}
-            </div>
-
-            <div className="form-group">
-              <label>Nível de prioridade *</label>
-
-              <select
-                {...register("prioridade")}
-                className={`abrir-chamado-prioridade-select prioridade-${
-                  prioridadeSelecionada || "Baixa"
-                }`}
+              <label htmlFor="descricao">Descreva o problema *</label>
+              <div
+                id="descricao-orientacao"
+                className="abrir-chamado-orientacao"
               >
-                <option value="Baixa">Baixa</option>
-                <option value="Média">Média</option>
-                <option value="Alta">Alta</option>
-              </select>
-
-              {errors.prioridade && (
-                <p className="error-msg">{errors.prioridade.message}</p>
-              )}
+                <ul>
+                  <li>
+                    O que você estava tentando fazer e onde o problema
+                    aconteceu?
+                  </li>
+                  <li>Qual resultado você esperava?</li>
+                  <li>
+                    O que aconteceu de fato? Se apareceu uma mensagem de erro,
+                    informe o que ela dizia.
+                  </li>
+                </ul>
+              </div>
+              <textarea
+                id="descricao"
+                name="descricao"
+                value={dados.descricao}
+                onChange={atualizar}
+                aria-describedby="descricao-orientacao"
+                placeholder="Ex.: Tentei entrar no e-mail da empresa pelo computador. Esperava abrir minha caixa de entrada, mas apareceu a mensagem ‘Não foi possível conectar ao servidor’."
+                minLength={10}
+                maxLength={20000}
+                rows={5}
+                required
+              />
             </div>
-          </div>
-
+            <div className="form-group">
+              <label htmlFor="prioridade">Prioridade *</label>
+              <select
+                id="prioridade"
+                name="prioridade"
+                value={dados.prioridade}
+                onChange={atualizar}
+              >
+                {["Baixa", "Média", "Alta"].map((p) => (
+                  <option key={p}>{p}</option>
+                ))}
+              </select>
+            </div>
+            <div className="form-group">
+              <label htmlFor="prints">Anexar evidências</label>
+              <p
+                id="prints-orientacao"
+                className="abrir-chamado-orientacao abrir-chamado-orientacao-anexo"
+              >
+                Se o problema aparecer na tela, anexe um print que mostre o que
+                aconteceu. Se houver uma mensagem de erro, inclua a mensagem
+                inteira no print.
+              </p>
+              <input
+                id="prints"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                multiple
+                aria-describedby="prints-orientacao prints-ajuda"
+                onChange={(e) => {
+                  adicionar(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+              <small id="prints-ajuda" className="abrir-chamado-ajuda">
+                Você pode enviar até 3 imagens de 5 MB cada ou colar um print
+                com Ctrl+V.
+              </small>
+            </div>
+            <div className="portal-preview">
+              {previews.map((p, i) => (
+                <figure key={p.url}>
+                  <img src={p.url} alt={"Prévia de " + p.nome} />
+                  <figcaption>{p.nome}</figcaption>
+                  <button
+                    className="btn btn-ghost btn-sm"
+                    type="button"
+                    onClick={() =>
+                      setPrints((all) => all.filter((_, n) => n !== i))
+                    }
+                  >
+                    Remover print
+                  </button>
+                </figure>
+              ))}
+            </div>
+          </section>
           <button
             type="submit"
-            className="btn btn-primary abrir-chamado-submit"
             disabled={loading}
+            className="btn btn-primary abrir-chamado-submit"
           >
-            {loading ? "Enviando..." : "→ Abrir Chamado"}
+            {loading ? "Enviando..." : "Abrir Chamado"}
           </button>
         </form>
       </div>
