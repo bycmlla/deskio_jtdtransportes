@@ -8,6 +8,22 @@ import Anexos from "../../../components/Anexos";
 import VinculoColaborador from "../../../components/VinculoColaborador";
 import "./DetalhesChamadoAdmin.css";
 
+// Converte uma data ISO para o formato do <input type="datetime-local">,
+// no fuso do navegador.
+function paraCampoData(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function atendimentoAtual(chamado, status) {
+  if (status === "Fechado") return paraCampoData(chamado.data_fechamento);
+  if (status === "Em andamento")
+    return paraCampoData(chamado.data_inicio_atendimento);
+  return "";
+}
+
 export default function DetalhesChamadoAdmin() {
   const { id } = useParams();
 
@@ -15,6 +31,9 @@ export default function DetalhesChamadoAdmin() {
   const [loading, setLoading] = useState(true);
   const [tecnicos, setTecnicos] = useState([]);
   const [novoStatus, setNovoStatus] = useState("");
+  const [dataAbertura, setDataAbertura] = useState("");
+  const [dataAtendimento, setDataAtendimento] = useState("");
+  const [erroStatus, setErroStatus] = useState("");
   const [novoTecnico, setNovoTecnico] = useState("");
   const [novaObs, setNovaObs] = useState("");
   const [salvando, setSalvando] = useState("");
@@ -28,6 +47,10 @@ export default function DetalhesChamadoAdmin() {
     setData(detalhes.data);
     setTecnicos(techs.data);
     setNovoStatus(detalhes.data.chamado.status);
+    setDataAbertura(paraCampoData(detalhes.data.chamado.data_abertura));
+    setDataAtendimento(
+      atendimentoAtual(detalhes.data.chamado, detalhes.data.chamado.status),
+    );
     setNovoTecnico(detalhes.data.chamado.tecnico_id || "");
     setLoading(false);
   }
@@ -38,10 +61,26 @@ export default function DetalhesChamadoAdmin() {
 
   async function salvarStatus() {
     setSalvando("status");
+    setErroStatus("");
+
+    const { chamado } = data;
+    const payload = { status: novoStatus };
+    if (dataAbertura && dataAbertura !== paraCampoData(chamado.data_abertura))
+      payload.data_abertura = new Date(dataAbertura).toISOString();
+    if (
+      novoStatus !== "Aberto" &&
+      dataAtendimento &&
+      dataAtendimento !== atendimentoAtual(chamado, novoStatus)
+    )
+      payload.data_atendimento = new Date(dataAtendimento).toISOString();
 
     try {
-      await api.patch(`/admin/chamados/${id}/status`, { status: novoStatus });
+      await api.patch(`/admin/chamados/${id}/status`, payload);
       await carregar();
+    } catch (err) {
+      setErroStatus(
+        err.response?.data?.error || "Não foi possível atualizar o status.",
+      );
     } finally {
       setSalvando("");
     }
@@ -89,6 +128,14 @@ export default function DetalhesChamadoAdmin() {
   }
 
   const { chamado, historico, observacoes } = data;
+
+  const agoraCampo = paraCampoData(new Date().toISOString());
+  const statusMudou =
+    novoStatus !== chamado.status ||
+    (dataAbertura && dataAbertura !== paraCampoData(chamado.data_abertura)) ||
+    (novoStatus !== "Aberto" &&
+      dataAtendimento &&
+      dataAtendimento !== atendimentoAtual(chamado, novoStatus));
 
   const tipoEvento = {
     criacao: { label: "Chamado criado", color: "var(--accent)" },
@@ -244,18 +291,61 @@ export default function DetalhesChamadoAdmin() {
 
             <select
               className="chamado-admin-select"
+              aria-label="Status"
               value={novoStatus}
-              onChange={(e) => setNovoStatus(e.target.value)}
+              onChange={(e) => {
+                setNovoStatus(e.target.value);
+                setDataAtendimento(atendimentoAtual(chamado, e.target.value));
+              }}
             >
               <option value="Aberto">Aberto</option>
               <option value="Em andamento">Em andamento</option>
               <option value="Fechado">Fechado</option>
             </select>
 
+            <div className="chamado-admin-data">
+              <label htmlFor="data-abertura">Aberto em</label>
+              <input
+                id="data-abertura"
+                type="datetime-local"
+                value={dataAbertura}
+                max={agoraCampo}
+                onChange={(e) => setDataAbertura(e.target.value)}
+              />
+            </div>
+
+            {novoStatus !== "Aberto" && (
+              <div className="chamado-admin-data">
+                <label htmlFor="data-atendimento">
+                  {novoStatus === "Fechado"
+                    ? "Atendido em"
+                    : "Início do atendimento"}
+                </label>
+                <input
+                  id="data-atendimento"
+                  type="datetime-local"
+                  value={dataAtendimento}
+                  min={dataAbertura || undefined}
+                  max={agoraCampo}
+                  onChange={(e) => setDataAtendimento(e.target.value)}
+                />
+                <small className="chamado-admin-data-ajuda">
+                  Para chamados retroativos, informe a data real. Em branco,
+                  será usada a data e hora atuais.
+                </small>
+              </div>
+            )}
+
+            {erroStatus && (
+              <p className="error-msg chamado-admin-data-erro" role="alert">
+                {erroStatus}
+              </p>
+            )}
+
             <button
               className="btn btn-primary btn-sm chamado-admin-full-button"
               onClick={salvarStatus}
-              disabled={salvando === "status" || novoStatus === chamado.status}
+              disabled={salvando === "status" || !statusMudou}
             >
               {salvando === "status" ? "Salvando..." : "Atualizar Status"}
             </button>

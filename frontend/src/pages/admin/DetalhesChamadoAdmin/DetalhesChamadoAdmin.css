@@ -201,3 +201,22 @@
     grid-template-columns: 1fr;
   }
 }
+.chamado-admin-data {
+  margin-bottom: 12px;
+}
+
+.chamado-admin-data input {
+  width: 100%;
+}
+
+.chamado-admin-data-ajuda {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.chamado-admin-data-erro {
+  margin: 0 0 12px;
+}

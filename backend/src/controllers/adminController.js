@@ -279,23 +279,80 @@ export async function alterarStatus(req, res) {
     if (!statusValidos.includes(status))
       return res.status(400).json({ error: "Status inválido" });
 
+    // Datas opcionais para lançar chamados retroativos.
+    const lerData = (valor) => {
+      if (valor === undefined || valor === null || valor === "") return null;
+      const data = new Date(valor);
+      return Number.isNaN(data.getTime()) ? undefined : data;
+    };
+    const dataAbertura = lerData(req.body.data_abertura);
+    const dataAtendimento =
+      status === "Aberto" ? null : lerData(req.body.data_atendimento);
+    if (dataAbertura === undefined || dataAtendimento === undefined)
+      return res.status(400).json({ error: "Data inválida" });
+    const limiteFuturo = Date.now() + 5 * 60 * 1000;
+    if ([dataAbertura, dataAtendimento].some((d) => d && d > limiteFuturo))
+      return res.status(400).json({ error: "A data não pode estar no futuro" });
+
     const chamado = await Chamado.findByPk(id);
     if (!chamado)
       return res.status(404).json({ error: "Chamado não encontrado" });
 
     const statusAntigo = chamado.status;
-    const updates = { status, data_atualizacao: new Date() };
-    if (status === "Em andamento" && statusAntigo !== "Em andamento")
-      updates.data_inicio_atendimento = new Date();
-    if (status === "Fechado") updates.data_fechamento = new Date();
+    const agora = new Date();
+    const updates = { status, data_atualizacao: agora };
+    if (dataAbertura) updates.data_abertura = dataAbertura;
+    if (status === "Em andamento") {
+      if (dataAtendimento) updates.data_inicio_atendimento = dataAtendimento;
+      else if (statusAntigo !== "Em andamento")
+        updates.data_inicio_atendimento = agora;
+    }
+    if (status === "Fechado") {
+      if (dataAtendimento) {
+        updates.data_fechamento = dataAtendimento;
+        const inicio = chamado.data_inicio_atendimento;
+        if (!inicio || new Date(inicio) > dataAtendimento)
+          updates.data_inicio_atendimento = dataAtendimento;
+      } else if (statusAntigo !== "Fechado") updates.data_fechamento = agora;
+    }
+
+    const abertura = updates.data_abertura || chamado.data_abertura;
+    const posteriores = [
+      updates.data_inicio_atendimento ?? chamado.data_inicio_atendimento,
+      updates.data_fechamento ?? chamado.data_fechamento,
+    ];
+    if (abertura && posteriores.some((d) => d && new Date(d) < abertura))
+      return res.status(400).json({
+        error: "A data de atendimento não pode ser anterior à abertura",
+      });
+
+    const fmt = (d) => {
+      const opcoes = { timeZone: "America/Sao_Paulo" };
+      const dia = d.toLocaleDateString("pt-BR", opcoes);
+      const hora = d.toLocaleTimeString("pt-BR", {
+        ...opcoes,
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      return `${dia} às ${hora}`;
+    };
+    const partes = [];
+    if (statusAntigo !== status)
+      partes.push(`Status alterado de "${statusAntigo}" para "${status}"`);
+    if (dataAbertura)
+      partes.push(`data de abertura informada: ${fmt(dataAbertura)}`);
+    if (dataAtendimento)
+      partes.push(`data de atendimento informada: ${fmt(dataAtendimento)}`);
+    if (!partes.length)
+      return res.status(400).json({ error: "Nenhuma alteração informada" });
 
     await chamado.update(updates);
     await HistoricoChamado.create({
       chamado_id: id,
       usuario_id: req.usuario.id,
       tipo_evento: "status_alterado",
-      descricao: `Status alterado de "${statusAntigo}" para "${status}"`,
-      data_evento: new Date(),
+      descricao: partes.join("; ").replace(/^./, (c) => c.toUpperCase()),
+      data_evento: agora,
     });
 
     return res.json({ message: "Status atualizado", chamado });
