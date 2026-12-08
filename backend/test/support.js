@@ -174,14 +174,16 @@ export async function startDeskio({
     await ready();
   }
   async function access(slug, email) {
-    const before = emails.length;
+    // Filtra pelo destinatário: avisos de chamados chegam em segundo plano.
+    const recebidos = () => emails.filter((e) => e.to.includes(email));
+    const before = recebidos().length;
     await request(`/portais/${slug}/acesso/solicitar`, {
       method: "POST",
       body: { email },
       status: 202,
     });
-    assert.equal(emails.length, before + 1);
-    const source = emails
+    assert.equal(recebidos().length, before + 1);
+    const source = recebidos()
       .at(-1)
       .raw.replace(/=\r?\n/g, "")
       .replace(/=3D/g, "=");

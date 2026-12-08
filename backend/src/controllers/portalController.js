@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { Op, fn, literal, where as sqlWhere } from "sequelize";
 import multer from "multer";
 import { emailConfigurado, enviarEmail } from "../services/email.js";
+import { notificarNovoChamado } from "../services/notificacoes.js";
 import sequelize from "../database.js";
 import {
   Colaborador,
@@ -253,6 +254,23 @@ export async function criarChamado(req, res) {
       );
     return registro;
   });
+  // Enviado em segundo plano para não atrasar a resposta ao solicitante.
+  Setor.findByPk(chamado.setor_id, { attributes: ["nome"] })
+    .catch(() => null)
+    .then((setor) =>
+      notificarNovoChamado({
+        id: chamado.id,
+        protocolo,
+        empresa: req.empresa.nome,
+        titulo,
+        descricao,
+        prioridade,
+        solicitante: chamado.solicitante_nome,
+        whatsapp: chamado.solicitante_whatsapp,
+        setor: setor?.nome,
+        prints: prints.length,
+      }),
+    );
   // Nenhum token de leitura é concedido só por saber nome, telefone ou protocolo.
   res.status(201).json({
     protocolo,

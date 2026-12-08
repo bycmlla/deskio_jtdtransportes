@@ -493,13 +493,15 @@ test(
             .rows[0].empresa_id,
           null,
         );
-        const before = app.emails.length;
+        const naoCadastrado = () =>
+          app.emails.filter((e) => e.to.includes("nao-cadastrado@jtd.test"))
+            .length;
         await app.request("/portais/jtd/acesso/solicitar", {
           method: "POST",
           status: 202,
           body: { email: "nao-cadastrado@jtd.test" },
         });
-        assert.equal(app.emails.length, before);
+        assert.equal(naoCadastrado(), 0);
       },
     );
     await t.test(
@@ -520,6 +522,7 @@ test(
           body: { email: a.email_corporativo },
         });
         const emailToken = app.emails
+          .filter((e) => e.to.includes(a.email_corporativo))
           .at(-1)
           .raw.replace(/=\r?\n/g, "")
           .replace(/=3D/g, "=")

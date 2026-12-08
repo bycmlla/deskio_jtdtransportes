@@ -57,6 +57,10 @@ SMTP_FROM=Deskio <suporte@empresa.com.br>
 
 `PUBLIC_APP_URL` deve apontar para o frontend e incluir sua subpasta, se houver. Se o frontend for servido em uma subpasta (por exemplo, GitHub Pages), defina também `VITE_BASE_PATH=/deskio_jtdtransportes/` no build; a instalação na raiz usa `/` por padrão. Em desenvolvimento, use `PUBLIC_APP_URL=http://localhost:3000`. Para SMTP com TLS direto na porta 465, configure `SMTP_SECURE=true`. O envio fica indisponível, com aviso na tela, enquanto o SMTP não estiver configurado. Nenhum token de acesso é exibido na resposta de solicitação ou nos logs.
 
+#### Aviso de novos chamados
+
+A cada chamado aberto em qualquer portal, o backend envia um aviso com protocolo, empresa, setor, solicitante, WhatsApp, prioridade, título, descrição e o link do chamado no painel admin para `jtdtransportesltda@gmail.com`. Para usar outro destinatário, defina `NOTIFICACAO_CHAMADOS_EMAIL`; deixe-a vazia para desativar o aviso. O envio usa a mesma configuração de e-mail acima e ocorre em segundo plano: se falhar, o chamado é aberto normalmente e o erro fica registrado no log do backend.
+
 ### Histórico existente e anexos
 
 A origem dos registros antigos não foi confirmada. A atualização preserva as tabelas, os históricos e os valores legados, sem atribuir automaticamente esses registros à JTD. As colunas antigas de CPF ficam opcionais e não são usadas na autenticação nem preenchidas por novos formulários.
