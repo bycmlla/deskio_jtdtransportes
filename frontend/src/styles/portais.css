@@ -114,3 +114,16 @@
     flex-wrap: wrap;
   }
 }
+
+/* Campos recusados na validação do formulário do portal */
+.portal-form [aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.portal-campo-erro {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+}
+.abrir-chamado-contador-pendente {
+  color: var(--warning, #f59e0b);
+}

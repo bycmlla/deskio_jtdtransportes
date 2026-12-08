@@ -2,9 +2,39 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { usePortal } from "../contexts/PortalContext";
 
-export default function SolicitanteFields({ dados, setDados }) {
+const tamanho = (v) => String(v || "").trim().length;
+
+// Mesmas regras do backend (middleware/portal.js), para explicar o motivo na
+// tela antes do envio em vez de depender do aviso nativo do navegador.
+export function validarSolicitante(dados, colaborador) {
+  const erros = {};
+  if (!colaborador && tamanho(dados.solicitante_nome) < 2)
+    erros.solicitante_nome = "Informe seu nome completo.";
+  const whatsapp = String(dados.solicitante_whatsapp || "").replace(
+    /[\s\-()]/g,
+    "",
+  );
+  if (!whatsapp)
+    erros.solicitante_whatsapp = "Informe seu WhatsApp com DDD.";
+  else if (!/^\+?[1-9]\d{7,14}$/.test(whatsapp))
+    erros.solicitante_whatsapp =
+      "WhatsApp inválido. Use só números com DDD, por exemplo (11) 99999-9999.";
+  if (!colaborador && !dados.setor_id) erros.setor_id = "Selecione o seu setor.";
+  return erros;
+}
+
+export function ErroCampo({ id, erro }) {
+  if (!erro) return null;
+  return (
+    <small id={id + "-erro"} className="error-msg portal-campo-erro">
+      {erro}
+    </small>
+  );
+}
+
+export default function SolicitanteFields({ dados, setDados, erros = {} }) {
   const { colaborador, cliente, caminho } = usePortal();
-  const [setores, setSetores] = useState([]),
+  const [setores, setSetores] = useState(null),
     [nomes, setNomes] = useState([]),
     [erro, setErro] = useState("");
   useEffect(() => {
@@ -70,7 +100,12 @@ export default function SolicitanteFields({ dados, setDados }) {
             required
             autoComplete="name"
             list={colaborador ? "nomes-empresa" : undefined}
+            aria-invalid={Boolean(erros.solicitante_nome)}
+            aria-describedby={
+              erros.solicitante_nome ? "solicitante_nome-erro" : undefined
+            }
           />
+          <ErroCampo id="solicitante_nome" erro={erros.solicitante_nome} />
           {colaborador && (
             <datalist id="nomes-empresa">
               {nomes.map((n) => (
@@ -98,6 +133,14 @@ export default function SolicitanteFields({ dados, setDados }) {
             maxLength={20}
             required
             placeholder="(11) 99999-9999"
+            aria-invalid={Boolean(erros.solicitante_whatsapp)}
+            aria-describedby={
+              erros.solicitante_whatsapp ? "solicitante_whatsapp-erro" : undefined
+            }
+          />
+          <ErroCampo
+            id="solicitante_whatsapp"
+            erro={erros.solicitante_whatsapp}
           />
         </div>
         <div className="form-group">
@@ -109,14 +152,24 @@ export default function SolicitanteFields({ dados, setDados }) {
             onChange={update}
             required
             disabled={Boolean(colaborador)}
+            aria-invalid={Boolean(erros.setor_id)}
+            aria-describedby={erros.setor_id ? "setor_id-erro" : undefined}
           >
             <option value="">Selecione o setor</option>
-            {setores.map((s) => (
+            {(setores || []).map((s) => (
               <option key={s.id} value={s.id}>
                 {s.nome}
               </option>
             ))}
           </select>
+          <ErroCampo
+            id="setor_id"
+            erro={
+              erros.setor_id && setores?.length === 0
+                ? "Nenhum setor cadastrado para esta empresa. Avise o TI."
+                : erros.setor_id
+            }
+          />
         </div>
       </div>
     </section>

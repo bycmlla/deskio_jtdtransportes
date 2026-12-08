@@ -1,11 +1,41 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import PublicLayout from "../../../components/PublicLayout/PublicLayout";
-import SolicitanteFields from "../../../components/SolicitanteFields";
+import SolicitanteFields, {
+  ErroCampo,
+  validarSolicitante,
+} from "../../../components/SolicitanteFields";
 import { usePortal } from "../../../contexts/PortalContext";
 import "./AbrirChamado.css";
+
+const ORDEM_CAMPOS = [
+  "solicitante_nome",
+  "solicitante_whatsapp",
+  "setor_id",
+  "titulo",
+  "descricao",
+];
+const MIN_TITULO = 5,
+  MIN_DESCRICAO = 10;
+const tamanho = (v) => String(v || "").trim().length;
+
+function validar(dados, colaborador) {
+  const erros = validarSolicitante(dados, colaborador);
+  const titulo = tamanho(dados.titulo),
+    descricao = tamanho(dados.descricao);
+  if (titulo < MIN_TITULO)
+    erros.titulo = titulo
+      ? `O título precisa ter pelo menos ${MIN_TITULO} caracteres (você escreveu ${titulo}).`
+      : "Informe um título para o chamado.";
+  if (descricao < MIN_DESCRICAO)
+    erros.descricao = descricao
+      ? `A descrição precisa ter pelo menos ${MIN_DESCRICAO} caracteres (você escreveu ${descricao}).`
+      : "Descreva o problema.";
+  return erros;
+}
+
 export default function AbrirChamado() {
-  const { empresa, cliente, caminho } = usePortal(),
+  const { empresa, cliente, caminho, colaborador } = usePortal(),
     navigate = useNavigate();
   const [dados, setDados] = useState({
     solicitante_nome: "",
@@ -18,7 +48,11 @@ export default function AbrirChamado() {
   const [prints, setPrints] = useState([]),
     [previews, setPreviews] = useState([]),
     [erro, setErro] = useState(""),
-    [loading, setLoading] = useState(false);
+    [loading, setLoading] = useState(false),
+    [tentouEnviar, setTentouEnviar] = useState(false);
+  // Depois da primeira tentativa, as mensagens somem conforme o campo é corrigido.
+  const erros = tentouEnviar ? validar(dados, colaborador) : {};
+  const qtdErros = Object.keys(erros).length;
   useEffect(() => {
     const urls = prints.map((file) => ({
       nome: file.name,
@@ -46,6 +80,15 @@ export default function AbrirChamado() {
   async function enviar(e) {
     e.preventDefault();
     setErro("");
+    setTentouEnviar(true);
+    const invalidos = validar(dados, colaborador);
+    const primeiro = ORDEM_CAMPOS.find((campo) => invalidos[campo]);
+    if (primeiro) {
+      const campo = document.getElementById(primeiro);
+      campo?.scrollIntoView({ behavior: "smooth", block: "center" });
+      campo?.focus({ preventScroll: true });
+      return;
+    }
     setLoading(true);
     try {
       const payload = new FormData();
@@ -74,12 +117,8 @@ export default function AbrirChamado() {
             Suporte de TI · {empresa.nome}
           </p>
         </div>
-        {erro && (
-          <div className="alert alert-error" role="alert">
-            {erro}
-          </div>
-        )}
         <form
+          noValidate
           onSubmit={enviar}
           onPaste={(e) => {
             if (e.clipboardData.files.length) {
@@ -88,7 +127,7 @@ export default function AbrirChamado() {
             }
           }}
         >
-          <SolicitanteFields dados={dados} setDados={setDados} />
+          <SolicitanteFields dados={dados} setDados={setDados} erros={erros} />
           <section className="card abrir-chamado-card">
             <h2 className="abrir-chamado-section-title">
               Detalhes do problema
@@ -103,7 +142,10 @@ export default function AbrirChamado() {
                 minLength={5}
                 maxLength={200}
                 required
+                aria-invalid={Boolean(erros.titulo)}
+                aria-describedby={erros.titulo ? "titulo-erro" : undefined}
               />
+              <ErroCampo id="titulo" erro={erros.titulo} />
             </div>
             <div className="form-group">
               <label htmlFor="descricao">Descreva o problema *</label>
@@ -128,13 +170,29 @@ export default function AbrirChamado() {
                 name="descricao"
                 value={dados.descricao}
                 onChange={atualizar}
-                aria-describedby="descricao-orientacao"
+                aria-describedby={
+                  "descricao-orientacao descricao-contador" +
+                  (erros.descricao ? " descricao-erro" : "")
+                }
+                aria-invalid={Boolean(erros.descricao)}
                 placeholder="Ex.: Tentei entrar no e-mail da empresa pelo computador. Esperava abrir minha caixa de entrada, mas apareceu a mensagem ‘Não foi possível conectar ao servidor’."
                 minLength={10}
                 maxLength={20000}
                 rows={5}
                 required
               />
+              <ErroCampo id="descricao" erro={erros.descricao} />
+              <small
+                id="descricao-contador"
+                className={
+                  "abrir-chamado-ajuda" +
+                  (tamanho(dados.descricao) < MIN_DESCRICAO
+                    ? " abrir-chamado-contador-pendente"
+                    : "")
+                }
+              >
+                {tamanho(dados.descricao)} caracteres (mínimo {MIN_DESCRICAO})
+              </small>
             </div>
             <div className="form-group">
               <label htmlFor="prioridade">Prioridade *</label>
@@ -193,6 +251,18 @@ export default function AbrirChamado() {
               ))}
             </div>
           </section>
+          {qtdErros > 0 && (
+            <div className="alert alert-error" role="alert">
+              {qtdErros === 1
+                ? "O chamado não foi aberto: corrija o campo destacado acima."
+                : `O chamado não foi aberto: corrija os ${qtdErros} campos destacados acima.`}
+            </div>
+          )}
+          {erro && (
+            <div className="alert alert-error" role="alert">
+              {erro}
+            </div>
+          )}
           <button
             type="submit"
             disabled={loading}
