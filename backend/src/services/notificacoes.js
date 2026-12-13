@@ -32,7 +32,10 @@ export function mensagemNovoChamado(
   if (appUrl)
     linhas.push("", `Ver no painel: ${appUrl}/admin/chamados/${id}`);
   return {
-    subject: umaLinha(`Novo chamado ${protocolo} - ${empresa}: ${titulo}`).slice(0, 250),
+    // O protocolo evita que o Gmail agrupe chamados com o mesmo título.
+    subject: umaLinha(
+      `Novo chamado de ${solicitante}: ${titulo} (${protocolo})`,
+    ),
     text: linhas.join("\n"),
   };
 }

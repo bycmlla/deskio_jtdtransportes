@@ -4,6 +4,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { startDeskio, seedCompanies } from "./support.js";
 import {
   DESTINO_PADRAO_CHAMADOS,
+  mensagemNovoChamado,
   notificarNovoChamado,
 } from "../src/services/notificacoes.js";
 
@@ -53,6 +54,21 @@ test(
       assert.ok(conteudo.includes(trecho), `E-mail deve conter: ${trecho}`);
   },
 );
+
+test("assunto do aviso traz quem abriu e o título do chamado, em uma linha", () => {
+  const { subject } = mensagemNovoChamado(
+    {
+      protocolo: "TK1",
+      solicitante: "Carla Aviso",
+      titulo: "Impressora\r\nsem conexão",
+    },
+    {},
+  );
+  assert.equal(
+    subject,
+    "Novo chamado de Carla Aviso: Impressora sem conexão (TK1)",
+  );
+});
 
 test("falha no envio do aviso não interrompe a abertura do chamado", async () => {
   const original = console.error;
