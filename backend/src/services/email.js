@@ -27,7 +27,16 @@ export async function enviarEmail(
       }),
       signal: AbortSignal.timeout(15000),
     });
-    if (!response.ok) throw new Error("O provedor recusou o envio do e-mail.");
+    if (!response.ok) {
+      // O motivo (ex.: domínio não verificado) aparece apenas nos logs.
+      const motivo = await response
+        .json()
+        .then((erro) => erro?.message)
+        .catch(() => null);
+      throw new Error(
+        `O provedor recusou o envio do e-mail (HTTP ${response.status}): ${motivo || "sem detalhes"}`,
+      );
+    }
     return;
   }
   const transport = nodemailer.createTransport({

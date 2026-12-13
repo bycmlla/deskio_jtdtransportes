@@ -1,6 +1,6 @@
 import { emailConfigurado, enviarEmail } from "./email.js";
 
-export const DESTINO_PADRAO_CHAMADOS = "jtdtransportesltda@gmail.com";
+export const DESTINO_PADRAO_CHAMADOS = "jtdtransporteltda@gmail.com";
 
 export function destinoNotificacaoChamados(env = process.env) {
   return (env.NOTIFICACAO_CHAMADOS_EMAIL ?? DESTINO_PADRAO_CHAMADOS).trim();

@@ -36,9 +36,20 @@ test("falha do provedor não é confundida com entrega e configuração ausente 
       { to: "pessoa@example.test", subject: "Acesso", text: "Link" },
       {
         env: { RESEND_API_KEY: "test-key", MAIL_FROM: "deskio@example.test" },
-        fetchFn: async () => ({ ok: false }),
+        fetchFn: async () =>
+          Response.json({ message: "Domain not verified" }, { status: 403 }),
       },
     ),
-    /recusou/,
+    /recusou.*403.*Domain not verified/,
+  );
+  await assert.rejects(
+    enviarEmail(
+      { to: "pessoa@example.test", subject: "Acesso", text: "Link" },
+      {
+        env: { RESEND_API_KEY: "test-key", MAIL_FROM: "deskio@example.test" },
+        fetchFn: async () => new Response("indisponível", { status: 502 }),
+      },
+    ),
+    /recusou.*502.*sem detalhes/,
   );
 });

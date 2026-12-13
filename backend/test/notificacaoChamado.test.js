@@ -39,7 +39,7 @@ test(
       if (!aviso) await delay(100);
     }
     assert.ok(aviso, "Aviso de novo chamado deve ser enviado");
-    assert.deepEqual(aviso.to, ["jtdtransportesltda@gmail.com"]);
+    assert.deepEqual(aviso.to, ["jtdtransporteltda@gmail.com"]);
     const conteudo = decodificar(aviso.raw);
     for (const trecho of [
       criado.protocolo,

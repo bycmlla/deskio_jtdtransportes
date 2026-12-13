@@ -59,7 +59,7 @@ SMTP_FROM=Deskio <suporte@empresa.com.br>
 
 #### Aviso de novos chamados
 
-A cada chamado aberto em qualquer portal, o backend envia um aviso com protocolo, empresa, setor, solicitante, WhatsApp, prioridade, título, descrição e o link do chamado no painel admin para `jtdtransportesltda@gmail.com`. Para usar outro destinatário, defina `NOTIFICACAO_CHAMADOS_EMAIL`; deixe-a vazia para desativar o aviso. O envio usa a mesma configuração de e-mail acima e ocorre em segundo plano: se falhar, o chamado é aberto normalmente e o erro fica registrado no log do backend.
+A cada chamado aberto em qualquer portal, o backend envia um aviso com protocolo, empresa, setor, solicitante, WhatsApp, prioridade, título, descrição e o link do chamado no painel admin para `jtdtransporteltda@gmail.com`. Para usar outro destinatário, defina `NOTIFICACAO_CHAMADOS_EMAIL`; deixe-a vazia para desativar o aviso. O envio usa a mesma configuração de e-mail acima e ocorre em segundo plano: se falhar, o chamado é aberto normalmente e o erro fica registrado no log do backend.
 
 ### Histórico existente e anexos
 
