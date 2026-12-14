@@ -138,7 +138,11 @@ export default function Computadores() {
                     <td>{computador.setor?.nome || "-"}</td>
                     <td>{computador.usuario || "-"}</td>
                     <td>{computador.ip || "-"}</td>
-                    <td>{computador.estacao || "-"}</td>
+                    <td>
+                      {computador.sem_dominio
+                        ? "Sem domínio"
+                        : computador.estacao || "-"}
+                    </td>
                     <td>{computador.processador || "-"}</td>
                     <td>{computador.geracao || "-"}</td>
                     <td>{computador.ssd || "-"}</td>

@@ -133,6 +133,11 @@ function montarPayloadEquipamento(body) {
   const quantidade = codigoIdentificador ? 1 : Number(body.quantidade || 1);
   const categoria = String(body.categoria || "").trim();
   const computador = ehCategoriaComputador(categoria);
+  const computadorNovo =
+    computador && typeof body.computador_novo === "boolean"
+      ? body.computador_novo
+      : null;
+  const semDominio = computador && body.sem_dominio === true;
 
   return {
     nome: String(body.nome || "").trim(),
@@ -140,13 +145,16 @@ function montarPayloadEquipamento(body) {
     codigo_identificador: codigoIdentificador,
     numero_serie: null,
     patrimonio: null,
-    data_compra: normalizarDataCompra(body.data_compra),
+    computador_novo: computadorNovo,
+    data_compra:
+      computadorNovo === false ? null : normalizarDataCompra(body.data_compra),
     quantidade: Number.isFinite(quantidade) && quantidade > 0 ? quantidade : 1,
     status: body.status || "Disponível",
     setor_id: computador ? normalizarVazio(body.setor_id) : null,
     usuario: computador ? normalizarVazio(body.usuario) : null,
     ip: computador ? normalizarVazio(body.ip) : null,
-    estacao: computador ? normalizarVazio(body.estacao) : null,
+    estacao: computador && !semDominio ? normalizarVazio(body.estacao) : null,
+    sem_dominio: semDominio,
     processador: computador ? normalizarVazio(body.processador) : null,
     geracao: computador ? normalizarVazio(body.geracao) : null,
     ssd: computador ? normalizarVazio(body.ssd) : null,

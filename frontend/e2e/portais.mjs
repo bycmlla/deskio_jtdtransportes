@@ -440,6 +440,81 @@ try {
     await adminPage.waitForURL("**/computadores?equipamento=*");
   }
   console.log("PASS: UI admin, submenu de ações do estoque");
+  await adminPage.setViewportSize({ width: 1440, height: 1000 });
+  await adminPage.goto(origin + "/admin/almoxarifado/estoque");
+  const formulario = adminPage.locator(".estoque-form-card");
+  const campo = (rotulo) => formulario.getByLabel(rotulo, { exact: true });
+  const buscarEquipamento = async (nome) =>
+    (
+      await app.request(
+        "/admin/equipamentos?busca=" + encodeURIComponent(nome),
+        { admin: seeded.admin },
+      )
+    )[0];
+  const preencher = async (nome) => {
+    await formulario.getByPlaceholder("Ex: Monitor Dell 24").fill(nome);
+    await formulario.locator("select").first().selectOption("Notebook");
+    assert.equal(await campo("Código identificador").count(), 0);
+    assert.equal(await campo("IP").count(), 0);
+    assert.equal(await campo("Computador novo").isChecked(), true);
+    assert.equal(await campo("Sem domínio").isChecked(), false);
+    await campo("Data de compra").waitFor();
+  };
+  const cadastrar = async (nome) => {
+    await formulario.getByRole("button", { name: "Cadastrar" }).click();
+    await adminPage.getByRole("button", { name: "Ações de " + nome }).waitFor();
+    return buscarEquipamento(nome);
+  };
+  await preencher("Notebook novo UI");
+  await campo("Data de compra").fill("2026-12-01");
+  await campo("Estação").fill("JTD-TI-09");
+  await adminPage.screenshot({
+    path: artifacts + "estoque-cadastro-novo.png",
+    fullPage: true,
+  });
+  const novo = await cadastrar("Notebook novo UI");
+  assert.equal(novo.computador_novo, true);
+  assert.equal(novo.data_compra, "2026-12-01");
+  assert.equal(novo.estacao, "JTD-TI-09");
+  assert.equal(novo.sem_dominio, false);
+  await preencher("Notebook usado UI");
+  await campo("Computador novo").uncheck();
+  assert.equal(await campo("Data de compra").count(), 0);
+  await campo("Sem domínio").check();
+  assert.equal(await campo("Estação").isDisabled(), true);
+  await adminPage.screenshot({
+    path: artifacts + "estoque-cadastro-usado.png",
+    fullPage: true,
+  });
+  const usado = await cadastrar("Notebook usado UI");
+  assert.equal(usado.computador_novo, false);
+  assert.equal(usado.data_compra, null);
+  assert.equal(usado.estacao, null);
+  assert.equal(usado.sem_dominio, true);
+  // Novo sem data: a data é pedida, mas não impede o cadastro
+  await preencher("Notebook sem data UI");
+  const semData = await cadastrar("Notebook sem data UI");
+  assert.equal(semData.computador_novo, true);
+  assert.equal(semData.data_compra, null);
+  // Editar um registro antigo mantém código e data já gravados
+  await adminPage
+    .getByRole("button", { name: "Ações de Notebook Dell Inspiron 15" })
+    .click();
+  await adminPage.getByRole("menuitem", { name: "Editar" }).click();
+  assert.equal(await campo("Código identificador").inputValue(), "JTD-TI-0001");
+  assert.equal(await campo("Computador novo").isChecked(), true);
+  await campo("IP").fill("192.168.0.10");
+  await formulario.getByRole("button", { name: "Salvar Alterações" }).click();
+  await adminPage.getByText("Equipamento atualizado com sucesso.").waitFor();
+  const antigo = await buscarEquipamento("Notebook Dell Inspiron 15");
+  assert.equal(antigo.codigo_identificador, "JTD-TI-0001");
+  assert.equal(antigo.data_compra, "2026-01-15");
+  assert.equal(antigo.ip, "192.168.0.10");
+  await adminPage.goto(origin + "/admin/almoxarifado/computadores");
+  await adminPage
+    .getByRole("cell", { name: "Sem domínio", exact: true })
+    .waitFor();
+  console.log("PASS: UI admin, cadastro de computador novo, usado e sem domínio");
   await adminContext.close();
   const mobile = await browser.newContext({
     viewport: { width: 390, height: 844 },

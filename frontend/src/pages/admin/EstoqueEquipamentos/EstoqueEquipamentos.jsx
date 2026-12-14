@@ -20,6 +20,7 @@ const FORM_INICIAL = {
   nome: "",
   categoria: "",
   codigo_identificador: "",
+  computador_novo: true,
   data_compra: "",
   quantidade: 1,
   status: "Disponível",
@@ -27,6 +28,7 @@ const FORM_INICIAL = {
   usuario: "",
   ip: "",
   estacao: "",
+  sem_dominio: false,
   processador: "",
   geracao: "",
   ssd: "",
@@ -93,6 +95,7 @@ export default function EstoqueEquipamentos() {
   });
 
   const categoriaComputador = ehComputador(form.categoria);
+  const mostrarDataCompra = !categoriaComputador || form.computador_novo;
 
   async function carregar() {
     setLoading(true);
@@ -140,6 +143,8 @@ export default function EstoqueEquipamentos() {
         proximo.usuario = "";
         proximo.ip = "";
         proximo.estacao = "";
+        proximo.sem_dominio = false;
+        proximo.computador_novo = true;
         proximo.processador = "";
         proximo.geracao = "";
         proximo.ssd = "";
@@ -160,6 +165,8 @@ export default function EstoqueEquipamentos() {
       nome: equipamento.nome || "",
       categoria: equipamento.categoria || "",
       codigo_identificador: getCodigo(equipamento) === "-" ? "" : getCodigo(equipamento),
+      computador_novo:
+        equipamento.computador_novo ?? Boolean(equipamento.data_compra),
       data_compra: equipamento.data_compra || "",
       quantidade: equipamento.quantidade || 1,
       status: equipamento.status || "Disponível",
@@ -167,6 +174,7 @@ export default function EstoqueEquipamentos() {
       usuario: equipamento.usuario || "",
       ip: equipamento.ip || "",
       estacao: equipamento.estacao || "",
+      sem_dominio: Boolean(equipamento.sem_dominio),
       processador: equipamento.processador || "",
       geracao: equipamento.geracao || "",
       ssd: equipamento.ssd || "",
@@ -206,7 +214,9 @@ export default function EstoqueEquipamentos() {
   }
 
   function montarPayload() {
-    const dataCompra = normalizarDataCompra(form.data_compra);
+    const dataCompra = mostrarDataCompra
+      ? normalizarDataCompra(form.data_compra)
+      : "";
 
     if (dataCompra === null) {
       setErro("Data de compra inválida. Use o formato YYYY-MM-DD.");
@@ -217,6 +227,7 @@ export default function EstoqueEquipamentos() {
       ...form,
       data_compra: dataCompra || null,
       quantidade: form.codigo_identificador.trim() ? 1 : form.quantidade,
+      estacao: form.sem_dominio ? "" : form.estacao,
     };
 
     if (!ehComputador(form.categoria)) {
@@ -224,6 +235,8 @@ export default function EstoqueEquipamentos() {
       payload.usuario = "";
       payload.ip = "";
       payload.estacao = "";
+      payload.sem_dominio = false;
+      payload.computador_novo = null;
       payload.processador = "";
       payload.geracao = "";
       payload.ssd = "";
@@ -548,32 +561,54 @@ export default function EstoqueEquipamentos() {
               </button>
             </div>
 
-            <div className="form-group">
-              <label>Código identificador</label>
-              <input
-                value={form.codigo_identificador}
-                onChange={(e) =>
-                  atualizarForm("codigo_identificador", e.target.value)
-                }
-                placeholder="Código único do equipamento"
-              />
-            </div>
-
-            <div className="estoque-form-grid">
+            {editandoId && (
               <div className="form-group">
-                <label>Data de compra</label>
+                <label htmlFor="estoque-codigo">Código identificador</label>
                 <input
-                  type="date"
-                  min="1900-01-01"
-                  max="9999-12-31"
-                  value={form.data_compra}
-                  onChange={(e) => atualizarForm("data_compra", e.target.value)}
+                  id="estoque-codigo"
+                  value={form.codigo_identificador}
+                  onChange={(e) =>
+                    atualizarForm("codigo_identificador", e.target.value)
+                  }
+                  placeholder="Código único do equipamento"
                 />
               </div>
+            )}
+
+            {categoriaComputador && (
+              <label className="estoque-checkbox">
+                <input
+                  type="checkbox"
+                  checked={form.computador_novo}
+                  onChange={(e) =>
+                    atualizarForm("computador_novo", e.target.checked)
+                  }
+                />
+                Computador novo
+              </label>
+            )}
+
+            <div className="estoque-form-grid">
+              {mostrarDataCompra && (
+                <div className="form-group">
+                  <label htmlFor="estoque-data-compra">Data de compra</label>
+                  <input
+                    id="estoque-data-compra"
+                    type="date"
+                    min="1900-01-01"
+                    max="9999-12-31"
+                    value={form.data_compra}
+                    onChange={(e) =>
+                      atualizarForm("data_compra", e.target.value)
+                    }
+                  />
+                </div>
+              )}
 
               <div className="form-group">
-                <label>Quantidade</label>
+                <label htmlFor="estoque-quantidade">Quantidade</label>
                 <input
+                  id="estoque-quantidade"
                   type="number"
                   min="1"
                   value={form.quantidade}
@@ -611,24 +646,39 @@ export default function EstoqueEquipamentos() {
                   />
                 </div>
 
-                <div className="estoque-form-grid">
+                {editandoId && (
                   <div className="form-group">
-                    <label>IP</label>
+                    <label htmlFor="estoque-ip">IP</label>
                     <input
+                      id="estoque-ip"
                       value={form.ip}
                       onChange={(e) => atualizarForm("ip", e.target.value)}
                       placeholder="Ex: 192.168.0.10"
                     />
                   </div>
+                )}
 
-                  <div className="form-group">
-                    <label>Estação</label>
+                <div className="form-group">
+                  <label htmlFor="estoque-estacao">Estação</label>
+                  <input
+                    id="estoque-estacao"
+                    value={form.sem_dominio ? "" : form.estacao}
+                    disabled={form.sem_dominio}
+                    onChange={(e) => atualizarForm("estacao", e.target.value)}
+                    placeholder={
+                      form.sem_dominio ? "Sem domínio" : "Ex: JTD-TI-01"
+                    }
+                  />
+                  <label className="estoque-checkbox">
                     <input
-                      value={form.estacao}
-                      onChange={(e) => atualizarForm("estacao", e.target.value)}
-                      placeholder="Ex: JTD-TI-01"
+                      type="checkbox"
+                      checked={form.sem_dominio}
+                      onChange={(e) =>
+                        atualizarForm("sem_dominio", e.target.checked)
+                      }
                     />
-                  </div>
+                    Sem domínio
+                  </label>
                 </div>
 
                 <div className="form-group">
