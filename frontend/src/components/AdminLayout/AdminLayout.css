@@ -167,6 +167,17 @@
   flex-shrink: 0;
 }
 
+.admin-menu {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-menu-toggle,
+.admin-menu-backdrop {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .admin-layout {
     flex-direction: column;
@@ -175,31 +186,111 @@
   .admin-sidebar {
     width: 100%;
     height: auto;
-    position: relative;
+    z-index: 50;
+  }
+
+  .admin-sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    padding: 0 12px 0 16px;
+  }
+
+  .admin-menu-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #f8fafc;
+    cursor: pointer;
+  }
+
+  .admin-menu-toggle[aria-expanded="true"] {
+    background: rgba(37, 99, 235, 0.22);
+  }
+
+  .admin-menu-toggle:focus-visible {
+    outline: 2px solid #60a5fa;
+    outline-offset: 2px;
+  }
+
+  .admin-menu-toggle-icon {
+    display: grid;
+    gap: 5px;
+    width: 22px;
+  }
+
+  .admin-menu-toggle-icon span {
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transition:
+      transform 0.2s ease,
+      opacity 0.2s ease;
+  }
+
+  /* Hambúrguer vira um "X" com o menu aberto */
+  .admin-menu-toggle[aria-expanded="true"] .admin-menu-toggle-icon span:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+  }
+
+  .admin-menu-toggle[aria-expanded="true"] .admin-menu-toggle-icon span:nth-child(2) {
+    opacity: 0;
+  }
+
+  .admin-menu-toggle[aria-expanded="true"] .admin-menu-toggle-icon span:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
+  }
+
+  .admin-menu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    max-height: calc(100vh - 64px);
+    max-height: calc(100dvh - 64px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: #111827;
+    box-shadow: 0 16px 32px rgba(15, 23, 42, 0.35);
+  }
+
+  .admin-menu-open {
+    display: flex;
+  }
+
+  .admin-menu-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(15, 23, 42, 0.5);
+  }
+
+  /* A página não rola por trás do menu aberto */
+  body:has(.admin-menu-open) {
+    overflow: hidden;
   }
 
   .admin-nav {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
+    flex: none;
     padding: 12px;
   }
 
-  .admin-nav-link {
-    flex-shrink: 0;
-    margin-bottom: 0;
+  .admin-nav-link,
+  .admin-nav-group-label {
+    min-height: 44px;
   }
 
-  .admin-nav-group {
-    flex-shrink: 0;
-  }
-
-  .admin-nav-submenu {
-    display: flex;
-    gap: 6px;
-    margin: 6px 0 0;
-    padding-left: 0;
-    border-left: 0;
+  .admin-nav-sub-link {
+    font-size: 13px;
   }
 
   .admin-main {
