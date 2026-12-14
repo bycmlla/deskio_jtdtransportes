@@ -416,7 +416,7 @@ export default function EstoqueEquipamentos() {
                     <tr>
                       <th>Equipamento</th>
                       <th>Categoria</th>
-                      <th>Código identificador</th>
+                      <th>ID</th>
                       <th>Compra</th>
                       <th>Qtd.</th>
                       <th>Status</th>
@@ -431,12 +431,20 @@ export default function EstoqueEquipamentos() {
                           {equipamento.nome}
                         </td>
                         <td>{equipamento.categoria}</td>
-                        <td className="estoque-muted">{getCodigo(equipamento)}</td>
-                        <td className="estoque-muted">
+                        <td
+                          className="estoque-muted estoque-col-detalhe"
+                          data-rotulo="ID"
+                        >
+                          {getCodigo(equipamento)}
+                        </td>
+                        <td
+                          className="estoque-muted estoque-col-detalhe"
+                          data-rotulo="Compra"
+                        >
                           {formatarData(equipamento.data_compra)}
                         </td>
-                        <td>{equipamento.quantidade}</td>
-                        <td>
+                        <td data-rotulo="Qtd.">{equipamento.quantidade}</td>
+                        <td className="estoque-col-status">
                           <StatusBadge status={equipamento.status} />
                         </td>
                         <td className="estoque-col-acoes">

@@ -344,27 +344,36 @@ try {
   );
   await adminPage.screenshot({ path: artifacts + "admin-desktop.png" });
   console.log("PASS: UI admin no celular, menu hambúrguer");
-  for (const [nome, categoria] of [
-    ["Monitor Dell 24", "Monitor"],
-    ["Notebook Dell Inspiron 15", "Notebook"],
+  for (const [nome, categoria, codigo_identificador] of [
+    ["Monitor Dell 24", "Monitor", ""],
+    ["Notebook Dell Inspiron 15", "Notebook", "JTD-TI-0001"],
   ])
     await app.request("/admin/equipamentos", {
       admin: seeded.admin,
       method: "POST",
-      body: { nome, categoria, quantidade: 1, status: "Disponível" },
+      body: {
+        nome,
+        categoria,
+        codigo_identificador,
+        data_compra: "2026-01-15",
+        quantidade: 1,
+        status: "Disponível",
+      },
       status: 201,
     });
-  for (const [tela, width, height] of [
-    ["desktop", 1440, 1000],
-    ["celular", 390, 844],
+  for (const [tela, width, height, alturaLinha] of [
+    ["desktop", 1440, 1000, 50],
+    ["notebook", 1366, 768, 50],
+    ["celular", 390, 844, 95],
+    ["celular-pequeno", 340, 740, 95],
   ]) {
     await adminPage.setViewportSize({ width, height });
     await adminPage.goto(origin + "/admin/almoxarifado/estoque");
     const acoes = adminPage.getByRole("button", {
       name: "Ações de Notebook Dell Inspiron 15",
     });
-    const linha = adminPage.getByRole("row", { name: /Notebook Dell/ });
-    const monitor = adminPage.getByRole("row", { name: /Monitor Dell/ });
+    const linha = adminPage.locator("tr", { hasText: "Notebook Dell" });
+    const monitor = adminPage.locator("tr", { hasText: "Monitor Dell" });
     const categoria = adminPage.getByLabel("Filtrar por categoria");
     await monitor.waitFor();
     await linha.waitFor();
@@ -376,18 +385,23 @@ try {
     });
     await categoria.selectOption("");
     await monitor.waitFor();
+    await adminPage.screenshot({
+      path: artifacts + `estoque-lista-${tela}.png`,
+    });
     await acoes.scrollIntoViewIfNeeded();
-    assert.ok((await linha.boundingBox()).height <= 50, "Linha compacta");
+    assert.ok(
+      (await linha.boundingBox()).height <= alturaLinha,
+      "Linha compacta",
+    );
     const botao = await acoes.boundingBox();
     assert.ok(botao.x + botao.width <= width, "Ações visíveis sem rolar");
-    if (tela === "desktop")
-      assert.equal(
-        await adminPage
-          .locator(".estoque-table-card .table-wrap")
-          .evaluate((el) => el.scrollWidth <= el.clientWidth),
-        true,
-        "Tabela do estoque cabe no computador",
-      );
+    assert.equal(
+      await adminPage
+        .locator(".estoque-table-card .table-wrap")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth),
+      true,
+      `Lista do estoque sem rolagem lateral: ${tela}`,
+    );
     await acoes.click();
     const submenu = adminPage.getByRole("menu");
     await submenu.waitFor();

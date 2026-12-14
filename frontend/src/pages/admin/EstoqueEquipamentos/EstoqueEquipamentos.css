@@ -21,6 +21,7 @@
 }
 
 .estoque-table-card {
+  container-type: inline-size;
   padding: 0;
   overflow: hidden;
 }
@@ -66,6 +67,81 @@
 
 .estoque-table-card tr:hover td.estoque-col-acoes {
   background: var(--bg-elevated);
+}
+
+/* Sem largura para a tabela, cada equipamento vira um bloco com nome e dados
+   logo abaixo, sem rolagem lateral */
+@container (max-width: 600px) {
+  .estoque-table-card table,
+  .estoque-table-card tbody {
+    display: block;
+  }
+
+  .estoque-table-card thead {
+    display: none;
+  }
+
+  .estoque-table-card tr {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 12px;
+    padding: 10px 40px 10px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .estoque-table-card tr:last-child {
+    border-bottom: 0;
+  }
+
+  .estoque-table-card tr:hover {
+    background: var(--bg-elevated);
+  }
+
+  .estoque-table-card td {
+    padding: 0;
+    border-bottom: 0;
+    font-size: 12px;
+  }
+
+  .estoque-table-card td.estoque-equipamento-nome {
+    flex-basis: 100%;
+    min-width: 0;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  .estoque-table-card td[data-rotulo] {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .estoque-table-card td[data-rotulo]::before {
+    content: attr(data-rotulo) " ";
+    color: var(--text-dim);
+  }
+
+  /* Segunda linha: categoria, quantidade e status. Terceira: ID e compra */
+  .estoque-table-card tr::after {
+    content: "";
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .estoque-table-card td.estoque-col-detalhe {
+    order: 2;
+  }
+
+  .estoque-table-card td.estoque-col-acoes {
+    position: absolute;
+    top: 8px;
+    right: 4px;
+    width: auto;
+    padding: 0;
+    background: transparent;
+  }
 }
 
 .estoque-form-card {
@@ -181,6 +257,10 @@
 }
 
 @media (max-width: 700px) {
+  .card.estoque-table-card {
+    padding: 12px;
+  }
+
   .estoque-filtros-grid,
   .estoque-form-grid,
   .estoque-nova-categoria {
