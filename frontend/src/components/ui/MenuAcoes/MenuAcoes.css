@@ -1,0 +1,74 @@
+.menu-acoes-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.menu-acoes-botao:hover,
+.menu-acoes-botao[aria-expanded="true"] {
+  background: var(--border);
+  color: var(--text);
+}
+
+.menu-acoes-botao:focus-visible,
+.menu-acoes-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.menu-acoes {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+}
+
+.menu-acoes-item {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-acoes-item:hover,
+.menu-acoes-item:focus {
+  background: var(--bg-elevated);
+  text-decoration: none;
+}
+
+.menu-acoes-item-perigo {
+  color: var(--danger);
+}
+
+.menu-acoes-item:disabled {
+  background: transparent;
+  opacity: 0.45;
+  cursor: not-allowed;
+}

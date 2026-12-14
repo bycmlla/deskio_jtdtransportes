@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import api from "../../../services/api";
 import AdminLayout from "../../../components/AdminLayout/AdminLayout";
+import MenuAcoes from "../../../components/ui/MenuAcoes/MenuAcoes";
 import Spinner from "../../../components/ui/Spinner";
 import StatusBadge from "../../../components/ui/StatusBadge";
 import "./EstoqueEquipamentos.css";
@@ -87,6 +87,7 @@ export default function EstoqueEquipamentos() {
   const [equipamentoHistorico, setEquipamentoHistorico] = useState(null);
   const [loadingHistorico, setLoadingHistorico] = useState(false);
   const [filtros, setFiltros] = useState({
+    categoria: "",
     status: "",
     busca: "",
   });
@@ -308,6 +309,35 @@ export default function EstoqueEquipamentos() {
     }
   }
 
+  function acoesDoEquipamento(equipamento) {
+    const baixado = equipamento.status === "Baixado";
+
+    return [
+      ...(ehComputador(equipamento.categoria)
+        ? [
+            {
+              label: "Ver computador",
+              to: `/admin/almoxarifado/computadores?equipamento=${equipamento.id}`,
+            },
+          ]
+        : []),
+      { label: "Editar", onClick: () => iniciarEdicao(equipamento) },
+      { label: "Histórico", onClick: () => abrirHistorico(equipamento) },
+      {
+        label: "Baixar",
+        onClick: () => baixarEquipamento(equipamento),
+        disabled: baixado,
+        perigo: true,
+      },
+      {
+        label: "Remover",
+        onClick: () => removerEquipamento(equipamento),
+        disabled: baixado,
+        perigo: true,
+      },
+    ];
+  }
+
   const fmtDataHora = (dt) =>
     dt ? new Date(dt).toLocaleString("pt-BR") : "-";
 
@@ -338,6 +368,25 @@ export default function EstoqueEquipamentos() {
               />
 
               <select
+                aria-label="Filtrar por categoria"
+                value={filtros.categoria}
+                onChange={(e) =>
+                  setFiltros((atual) => ({
+                    ...atual,
+                    categoria: e.target.value,
+                  }))
+                }
+              >
+                <option value="">Todas as categorias</option>
+                {categorias.map((categoria) => (
+                  <option key={categoria.id} value={categoria.nome}>
+                    {categoria.nome}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filtrar por status"
                 value={filtros.status}
                 onChange={(e) =>
                   setFiltros((atual) => ({ ...atual, status: e.target.value }))
@@ -371,7 +420,7 @@ export default function EstoqueEquipamentos() {
                       <th>Compra</th>
                       <th>Qtd.</th>
                       <th>Status</th>
-                      <th>Ações</th>
+                      <th className="estoque-col-acoes">Ações</th>
                     </tr>
                   </thead>
 
@@ -390,43 +439,11 @@ export default function EstoqueEquipamentos() {
                         <td>
                           <StatusBadge status={equipamento.status} />
                         </td>
-                        <td>
-                          <div className="estoque-actions">
-                            {ehComputador(equipamento.categoria) && (
-                              <Link
-                                className="btn btn-secondary btn-sm"
-                                to={`/admin/almoxarifado/computadores?equipamento=${equipamento.id}`}
-                              >
-                                Ver computador
-                              </Link>
-                            )}
-                            <button
-                              className="btn btn-ghost btn-sm"
-                              onClick={() => iniciarEdicao(equipamento)}
-                            >
-                              Editar
-                            </button>
-                            <button
-                              className="btn btn-ghost btn-sm"
-                              onClick={() => abrirHistorico(equipamento)}
-                            >
-                              Histórico
-                            </button>
-                            <button
-                              className="btn btn-ghost btn-sm estoque-danger"
-                              onClick={() => baixarEquipamento(equipamento)}
-                              disabled={equipamento.status === "Baixado"}
-                            >
-                              Baixar
-                            </button>
-                            <button
-                              className="btn btn-ghost btn-sm estoque-danger"
-                              onClick={() => removerEquipamento(equipamento)}
-                              disabled={equipamento.status === "Baixado"}
-                            >
-                              Remover
-                            </button>
-                          </div>
+                        <td className="estoque-col-acoes">
+                          <MenuAcoes
+                            rotulo={`Ações de ${equipamento.nome}`}
+                            acoes={acoesDoEquipamento(equipamento)}
+                          />
                         </td>
                       </tr>
                     ))}

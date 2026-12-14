@@ -16,7 +16,7 @@
 
 .estoque-filtros-grid {
   display: grid;
-  grid-template-columns: minmax(240px, 1fr) 220px;
+  grid-template-columns: minmax(200px, 1fr) 190px 170px;
   gap: 12px;
 }
 
@@ -35,14 +35,37 @@
   font-size: 12px;
 }
 
-.estoque-actions {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
+.estoque-table-card th {
+  padding-left: 8px;
+  padding-right: 8px;
+  line-height: 1.35;
+  white-space: normal;
 }
 
-.estoque-danger {
-  color: var(--danger);
+.estoque-table-card td {
+  padding: 4px 8px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.estoque-table-card td.estoque-equipamento-nome {
+  min-width: 160px;
+  white-space: normal;
+}
+
+/* Ações sempre à vista, mesmo com a tabela rolando para o lado */
+.estoque-table-card .estoque-col-acoes {
+  position: sticky;
+  right: 0;
+  width: 1%;
+  padding-left: 8px;
+  padding-right: 8px;
+  background: var(--bg-card);
+  text-align: center;
+}
+
+.estoque-table-card tr:hover td.estoque-col-acoes {
+  background: var(--bg-elevated);
 }
 
 .estoque-form-card {

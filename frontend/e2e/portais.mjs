@@ -308,6 +308,124 @@ try {
     fullPage: true,
   });
   console.log("PASS: UI admin, visão geral e filtros JTD/GMAC/colaborador");
+  await adminPage.setViewportSize({ width: 390, height: 844 });
+  const menu = adminPage.getByRole("navigation", {
+    name: "Menu administrativo",
+  });
+  const abrirMenu = adminPage.getByRole("button", { name: "Abrir menu" });
+  await abrirMenu.waitFor();
+  assert.equal(await menu.isVisible(), false, "Menu começa fechado no celular");
+  await adminPage.screenshot({ path: artifacts + "admin-celular.png" });
+  await abrirMenu.click();
+  await menu.waitFor();
+  await adminPage.screenshot({ path: artifacts + "admin-celular-menu.png" });
+  await adminPage.keyboard.press("Escape");
+  await menu.waitFor({ state: "hidden" });
+  await abrirMenu.click();
+  await adminPage.locator(".admin-menu-backdrop").click({
+    position: { x: 195, y: 830 },
+  });
+  await menu.waitFor({ state: "hidden" });
+  await abrirMenu.click();
+  await menu.getByText("Chamados", { exact: true }).click();
+  await adminPage.waitForURL("**/admin/chamados");
+  await menu.waitFor({ state: "hidden" });
+  await abrirMenu.click();
+  await adminPage.getByRole("button", { name: "Sair" }).scrollIntoViewIfNeeded();
+  await menu.getByRole("link", { name: "Computadores", exact: true }).click();
+  await adminPage.waitForURL("**/admin/almoxarifado/computadores");
+  await menu.waitFor({ state: "hidden" });
+  await adminPage.setViewportSize({ width: 1440, height: 1000 });
+  await menu.waitFor();
+  assert.equal(
+    await adminPage.getByRole("button", { name: "Abrir menu" }).isVisible(),
+    false,
+    "Botão do menu só aparece no celular",
+  );
+  await adminPage.screenshot({ path: artifacts + "admin-desktop.png" });
+  console.log("PASS: UI admin no celular, menu hambúrguer");
+  for (const [nome, categoria] of [
+    ["Monitor Dell 24", "Monitor"],
+    ["Notebook Dell Inspiron 15", "Notebook"],
+  ])
+    await app.request("/admin/equipamentos", {
+      admin: seeded.admin,
+      method: "POST",
+      body: { nome, categoria, quantidade: 1, status: "Disponível" },
+      status: 201,
+    });
+  for (const [tela, width, height] of [
+    ["desktop", 1440, 1000],
+    ["celular", 390, 844],
+  ]) {
+    await adminPage.setViewportSize({ width, height });
+    await adminPage.goto(origin + "/admin/almoxarifado/estoque");
+    const acoes = adminPage.getByRole("button", {
+      name: "Ações de Notebook Dell Inspiron 15",
+    });
+    const linha = adminPage.getByRole("row", { name: /Notebook Dell/ });
+    const monitor = adminPage.getByRole("row", { name: /Monitor Dell/ });
+    const categoria = adminPage.getByLabel("Filtrar por categoria");
+    await monitor.waitFor();
+    await linha.waitFor();
+    await categoria.selectOption("Notebook");
+    await monitor.waitFor({ state: "detached" });
+    await linha.waitFor();
+    await adminPage.screenshot({
+      path: artifacts + `estoque-categoria-${tela}.png`,
+    });
+    await categoria.selectOption("");
+    await monitor.waitFor();
+    await acoes.scrollIntoViewIfNeeded();
+    assert.ok((await linha.boundingBox()).height <= 50, "Linha compacta");
+    const botao = await acoes.boundingBox();
+    assert.ok(botao.x + botao.width <= width, "Ações visíveis sem rolar");
+    if (tela === "desktop")
+      assert.equal(
+        await adminPage
+          .locator(".estoque-table-card .table-wrap")
+          .evaluate((el) => el.scrollWidth <= el.clientWidth),
+        true,
+        "Tabela do estoque cabe no computador",
+      );
+    await acoes.click();
+    const submenu = adminPage.getByRole("menu");
+    await submenu.waitFor();
+    assert.deepEqual(await submenu.getByRole("menuitem").allTextContents(), [
+      "Ver computador",
+      "Editar",
+      "Histórico",
+      "Baixar",
+      "Remover",
+    ]);
+    const caixa = await submenu.boundingBox();
+    assert.ok(
+      caixa.x >= 0 &&
+        caixa.y >= 0 &&
+        caixa.x + caixa.width <= width &&
+        caixa.y + caixa.height <= height,
+      "Submenu cabe na tela",
+    );
+    await adminPage.screenshot({ path: artifacts + `estoque-${tela}.png` });
+    await adminPage.keyboard.press("Escape");
+    await submenu.waitFor({ state: "detached" });
+    await acoes.click();
+    await adminPage.mouse.click(5, 5);
+    await submenu.waitFor({ state: "detached" });
+    await acoes.click();
+    await submenu.getByRole("menuitem", { name: "Histórico" }).click();
+    await submenu.waitFor({ state: "detached" });
+    await adminPage.getByText(/cadastrado no estoque/).waitFor();
+    await acoes.click();
+    await submenu.getByRole("menuitem", { name: "Editar" }).click();
+    await adminPage
+      .getByRole("heading", { name: "Editar Equipamento" })
+      .waitFor();
+    await acoes.click();
+    await submenu.getByRole("menuitem", { name: "Ver computador" }).click();
+    await adminPage.waitForURL("**/computadores?equipamento=*");
+  }
+  console.log("PASS: UI admin, submenu de ações do estoque");
   await adminContext.close();
   const mobile = await browser.newContext({
     viewport: { width: 390, height: 844 },
