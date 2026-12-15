@@ -85,6 +85,20 @@ function ehCategoriaComputador(categoria) {
   return CATEGORIAS_COMPUTADOR.includes(String(categoria || "").trim());
 }
 
+// Os computadores cadastrados antes do campo "Computador novo" eram todos
+// usados: ficam marcados como tal e perdem a data de compra preenchida.
+export async function marcarComputadoresAntigosComoUsados() {
+  await Equipamento.update(
+    { computador_novo: false, data_compra: null },
+    {
+      where: {
+        computador_novo: null,
+        categoria: { [Op.in]: CATEGORIAS_COMPUTADOR },
+      },
+    },
+  );
+}
+
 async function garantirCategoriasPadrao() {
   await Promise.all(
     CATEGORIAS_PADRAO.map((nome) =>

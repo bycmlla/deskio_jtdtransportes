@@ -12,6 +12,7 @@ import {
   prepararEmpresas,
   permitirRegistrosSemCpf,
 } from "./services/empresas.js";
+import { marcarComputadoresAntigosComoUsados } from "./controllers/equipamentosController.js";
 
 dotenv.config();
 
@@ -86,6 +87,7 @@ sequelize
   .then(async () => {
     await permitirRegistrosSemCpf();
     await prepararEmpresas();
+    await marcarComputadoresAntigosComoUsados();
     console.log("Banco de dados sincronizado");
     await seedAdmin();
     app.listen(PORT, () => console.log(`Servidor rodando na porta ${PORT}`));

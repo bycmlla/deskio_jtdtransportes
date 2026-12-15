@@ -561,20 +561,6 @@ export default function EstoqueEquipamentos() {
               </button>
             </div>
 
-            {editandoId && (
-              <div className="form-group">
-                <label htmlFor="estoque-codigo">Código identificador</label>
-                <input
-                  id="estoque-codigo"
-                  value={form.codigo_identificador}
-                  onChange={(e) =>
-                    atualizarForm("codigo_identificador", e.target.value)
-                  }
-                  placeholder="Código único do equipamento"
-                />
-              </div>
-            )}
-
             {categoriaComputador && (
               <label className="estoque-checkbox">
                 <input
