@@ -116,7 +116,7 @@ helpdesk/
 
 ## Pré-requisitos
 
-- Node.js 18+
+- Node.js 26 (LTS)
 - PostgreSQL local ou um banco PostgreSQL no Render
 - (ou Docker + Docker Compose)
 
