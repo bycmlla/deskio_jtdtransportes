@@ -7,6 +7,7 @@ import Spinner from "../../../components/ui/Spinner";
 import Anexos from "../../../components/Anexos";
 import VinculoColaborador from "../../../components/VinculoColaborador";
 import "./DetalhesChamadoAdmin.css";
+import { mensagemErro } from "../../../utils/mensagemErro";
 
 // Converte uma data ISO para o formato do <input type="datetime-local">,
 // no fuso do navegador.
@@ -79,7 +80,7 @@ export default function DetalhesChamadoAdmin() {
       await carregar();
     } catch (err) {
       setErroStatus(
-        err.response?.data?.error || "Não foi possível atualizar o status.",
+        mensagemErro(err, "Não foi possível atualizar o status."),
       );
     } finally {
       setSalvando("");

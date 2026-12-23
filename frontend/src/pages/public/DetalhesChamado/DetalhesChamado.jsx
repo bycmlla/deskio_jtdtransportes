@@ -5,6 +5,7 @@ import PublicLayout from "../../../components/PublicLayout/PublicLayout";
 import Anexos from "../../../components/Anexos";
 import Spinner from "../../../components/ui/Spinner";
 import StatusBadge from "../../../components/ui/StatusBadge";
+import { mensagemErro } from "../../../utils/mensagemErro";
 export default function DetalhesChamado() {
   const { protocolo } = useParams(),
     { cliente, colaborador, caminho } = usePortal();
@@ -22,7 +23,7 @@ export default function DetalhesChamado() {
       .get("/chamados/" + encodeURIComponent(protocolo))
       .then((r) => setChamado(r.data))
       .catch((e) =>
-        setErro(e.response?.data?.error || "Não foi possível consultar."),
+        setErro(mensagemErro(e, "Não foi possível consultar.")),
       )
       .finally(() => setLoading(false));
   }, [cliente, colaborador, protocolo]);

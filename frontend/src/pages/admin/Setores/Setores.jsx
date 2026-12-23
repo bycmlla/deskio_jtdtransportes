@@ -3,6 +3,7 @@ import api from "../../../services/api";
 import AdminLayout from "../../../components/AdminLayout/AdminLayout";
 import Spinner from "../../../components/ui/Spinner";
 import "./Setores.css";
+import { mensagemErro } from "../../../utils/mensagemErro";
 
 export default function Setores() {
   const [setores, setSetores] = useState([]);
@@ -37,7 +38,7 @@ export default function Setores() {
     try {
       await api.post("/admin/setores", { nome, empresa_id: Number(empresaId) });
     } catch (e) {
-      setErro(e.response?.data?.error || "Não foi possível criar o setor.");
+      setErro(mensagemErro(e, "Não foi possível criar o setor."));
       setSalvando(false);
       return;
     }

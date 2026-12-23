@@ -4,6 +4,7 @@ import { usePortal } from "../../../contexts/PortalContext";
 import PublicLayout from "../../../components/PublicLayout/PublicLayout";
 import Spinner from "../../../components/ui/Spinner";
 import "./ListaChamados.css";
+import { mensagemErro } from "../../../utils/mensagemErro";
 
 const formatoData = new Intl.DateTimeFormat("pt-BR", {
   dateStyle: "short",
@@ -48,8 +49,7 @@ export default function ListaChamados() {
             setChamados([]);
             setTotal(0);
             setErro(
-              e.response?.data?.error ||
-                "Não foi possível consultar os chamados.",
+              mensagemErro(e, "Não foi possível consultar os chamados."),
             );
           }
         })

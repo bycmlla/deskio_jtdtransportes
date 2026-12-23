@@ -4,6 +4,7 @@ import AdminLayout from "../../../components/AdminLayout/AdminLayout";
 import Spinner from "../../../components/ui/Spinner";
 import StatusBadge from "../../../components/ui/StatusBadge";
 import "./SolicitacoesEquipamentos.css";
+import { mensagemErro } from "../../../utils/mensagemErro";
 
 const STATUS_SOLICITACAO = [
   "Pendente",
@@ -75,7 +76,7 @@ export default function SolicitacoesEquipamentos() {
       await carregar();
       setMensagem(`Solicitação ${status.toLowerCase()} com sucesso.`);
     } catch (err) {
-      setErro(err.response?.data?.error || "Erro ao alterar solicitação.");
+      setErro(mensagemErro(err, "Erro ao alterar solicitação."));
     } finally {
       setAcaoLoading(false);
     }
@@ -104,7 +105,7 @@ export default function SolicitacoesEquipamentos() {
       await carregar();
       setMensagem("Equipamento entregue e alocado ao colaborador.");
     } catch (err) {
-      setErro(err.response?.data?.error || "Erro ao entregar equipamento.");
+      setErro(mensagemErro(err, "Erro ao entregar equipamento."));
     } finally {
       setAcaoLoading(false);
     }

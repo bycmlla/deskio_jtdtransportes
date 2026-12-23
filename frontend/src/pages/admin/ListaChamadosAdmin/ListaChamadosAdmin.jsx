@@ -5,6 +5,7 @@ import AdminLayout from "../../../components/AdminLayout/AdminLayout";
 import StatusBadge from "../../../components/ui/StatusBadge";
 import Spinner from "../../../components/ui/Spinner";
 import "./ListaChamadosAdmin.css";
+import { mensagemErro } from "../../../utils/mensagemErro";
 
 export default function ListaChamadosAdmin({ porEmpresa = false }) {
   const [searchParams] = useSearchParams();
@@ -82,7 +83,7 @@ export default function ListaChamadosAdmin({ porEmpresa = false }) {
           setChamados([]);
           setTotal(0);
           setErro(
-            e.response?.data?.error || "Não foi possível carregar os chamados.",
+            mensagemErro(e, "Não foi possível carregar os chamados."),
           );
         }
       })

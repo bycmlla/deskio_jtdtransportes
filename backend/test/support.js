@@ -195,7 +195,17 @@ export async function startDeskio({
     });
     return { ...result, emailToken: token };
   }
-  return { db, base, port, request, close, restart, emails, access };
+  return {
+    db,
+    base,
+    port,
+    request,
+    close,
+    restart,
+    emails,
+    access,
+    logs: () => logs,
+  };
 }
 export async function seedCompanies(app) {
   const admin = (

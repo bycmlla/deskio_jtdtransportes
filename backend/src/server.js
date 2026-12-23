@@ -13,6 +13,11 @@ import {
   permitirRegistrosSemCpf,
 } from "./services/empresas.js";
 import { marcarComputadoresAntigosComoUsados } from "./controllers/equipamentosController.js";
+import { rateLimit } from "express-rate-limit";
+import {
+  registrarFalhas,
+  receberErroCliente,
+} from "./middleware/logErros.js";
 
 dotenv.config();
 
@@ -20,8 +25,15 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 app.set("trust proxy", 1);
 
+app.use(registrarFalhas);
 app.use(cors());
 app.use(express.json());
+
+app.post(
+  "/api/erros-cliente",
+  rateLimit({ windowMs: 60 * 1000, limit: 30 }),
+  receberErroCliente,
+);
 
 app.use("/api/admin", adminRoutes);
 app.use("/api/portais/:empresaSlug", portalRoutes);
@@ -50,14 +62,19 @@ app.use((err, req, res, next) => {
         : status === 400
           ? "Cadastro relacionado inválido."
           : "Não foi possível concluir a operação.";
-  if (status === 500)
-    console.error(
-      "Falha na operação:",
-      err.name,
-      err.parent?.code || "",
-      err.parent?.column || "",
-    );
+  res.locals.erro = [err.name, err.code, err.parent?.code, err.message]
+    .filter(Boolean)
+    .join(" | ");
+  if (status === 500) console.error("Falha na operação:", err.stack || err);
   res.status(status).json({ error: message });
+});
+
+process.on("unhandledRejection", (err) =>
+  console.error("Promessa rejeitada sem tratamento:", err?.stack || err),
+);
+process.on("uncaughtException", (err) => {
+  console.error("Exceção não tratada:", err?.stack || err);
+  process.exit(1);
 });
 
 async function seedAdmin() {

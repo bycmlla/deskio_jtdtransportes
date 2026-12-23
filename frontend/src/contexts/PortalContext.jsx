@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import api from "../services/api";
 import Spinner from "../components/ui/Spinner";
+import { mensagemErro } from "../utils/mensagemErro";
 
 const PortalContext = createContext(null);
 export function PortalProvider({ slug, children }) {
@@ -51,7 +52,7 @@ export function PortalProvider({ slug, children }) {
       .catch((e) => {
         if (active)
           setErro(
-            e.response?.data?.error || "Não foi possível carregar o portal.",
+            mensagemErro(e, "Não foi possível carregar o portal."),
           );
       })
       .finally(() => {

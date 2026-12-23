@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import AdminLayout from "../../components/AdminLayout/AdminLayout";
 import api from "../../services/api";
 import { useAuth } from "../../contexts/AuthContext";
+import { mensagemErro } from "../../utils/mensagemErro";
 export default function Empresas() {
   const [lista, setLista] = useState([]),
     [nome, setNome] = useState(""),
@@ -25,7 +26,7 @@ export default function Empresas() {
       await carregar();
     } catch (e) {
       setErro(
-        e.response?.data?.error || "Não foi possível cadastrar a empresa.",
+        mensagemErro(e, "Não foi possível cadastrar a empresa."),
       );
     } finally {
       setLoading(false);

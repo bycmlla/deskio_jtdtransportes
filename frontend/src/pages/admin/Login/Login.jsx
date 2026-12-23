@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../contexts/AuthContext";
 import "./Login.css";
+import { mensagemErro } from "../../../utils/mensagemErro";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -21,7 +22,7 @@ export default function Login() {
       await login(email, senha);
       navigate("/admin");
     } catch (err) {
-      setErro(err.response?.data?.error || "Credenciais inválidas");
+      setErro(mensagemErro(err, "Não foi possível entrar."));
     } finally {
       setLoading(false);
     }

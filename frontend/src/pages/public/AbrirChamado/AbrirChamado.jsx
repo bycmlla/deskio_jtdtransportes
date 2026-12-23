@@ -7,6 +7,7 @@ import SolicitanteFields, {
 } from "../../../components/SolicitanteFields";
 import { usePortal } from "../../../contexts/PortalContext";
 import "./AbrirChamado.css";
+import { mensagemErro } from "../../../utils/mensagemErro";
 
 const ORDEM_CAMPOS = [
   "solicitante_nome",
@@ -101,7 +102,7 @@ export default function AbrirChamado() {
         state: data,
       });
     } catch (e) {
-      setErro(e.response?.data?.error || "Não foi possível abrir o chamado.");
+      setErro(mensagemErro(e, "Não foi possível abrir o chamado."));
     } finally {
       setLoading(false);
     }

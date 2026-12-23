@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import api from "../../services/api";
 import AdminLayout from "../../components/AdminLayout/AdminLayout";
 import { useAuth } from "../../contexts/AuthContext";
+import { mensagemErro } from "../../utils/mensagemErro";
 export default function HistoricoPendente() {
   const { usuario } = useAuth();
   const [tipo, setTipo] = useState("chamados"),
@@ -62,7 +63,7 @@ export default function HistoricoPendente() {
       );
       await carregar();
     } catch (e) {
-      setErro(e.response?.data?.error || "Não foi possível classificar.");
+      setErro(mensagemErro(e, "Não foi possível classificar."));
     } finally {
       setLoading(false);
     }

@@ -4,6 +4,7 @@ import AdminLayout from "../../../components/AdminLayout/AdminLayout";
 import Spinner from "../../../components/ui/Spinner";
 import StatusBadge from "../../../components/ui/StatusBadge";
 import "./EquipamentosAlocados.css";
+import { mensagemErro } from "../../../utils/mensagemErro";
 
 const STATUS_DEVOLUCAO = ["Disponível", "Em manutenção", "Danificado"];
 
@@ -79,7 +80,7 @@ export default function EquipamentosAlocados() {
       await carregar();
       setMensagem("Devolução registrada com sucesso.");
     } catch (err) {
-      setErro(err.response?.data?.error || "Erro ao registrar devolução.");
+      setErro(mensagemErro(err, "Erro ao registrar devolução."));
     } finally {
       setAcaoLoading(false);
     }

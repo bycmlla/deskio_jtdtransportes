@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { usePortal } from "../../../contexts/PortalContext";
 import PublicLayout from "../../../components/PublicLayout/PublicLayout";
 import SolicitanteFields from "../../../components/SolicitanteFields";
+import { mensagemErro } from "../../../utils/mensagemErro";
 export default function SolicitarEquipamento() {
   const { empresa, cliente, caminho } = usePortal(),
     navigate = useNavigate();
@@ -29,7 +30,7 @@ export default function SolicitarEquipamento() {
       });
     } catch (e) {
       setErro(
-        e.response?.data?.error || "Não foi possível enviar a solicitação.",
+        mensagemErro(e, "Não foi possível enviar a solicitação."),
       );
     } finally {
       setLoading(false);

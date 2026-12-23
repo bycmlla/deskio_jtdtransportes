@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import api from "../../services/api";
 import AdminLayout from "../../components/AdminLayout/AdminLayout";
 import { useAuth } from "../../contexts/AuthContext";
+import { mensagemErro } from "../../utils/mensagemErro";
 const vazio = { nome: "", email_corporativo: "", empresa_id: "", setor_id: "" };
 export default function Colaboradores() {
   const { usuario } = useAuth();
@@ -56,7 +57,7 @@ export default function Colaboradores() {
       setEditando(null);
       await carregar();
     } catch (e) {
-      setErro(e.response?.data?.error || "Não foi possível salvar.");
+      setErro(mensagemErro(e, "Não foi possível salvar."));
     } finally {
       setLoading(false);
     }
@@ -66,7 +67,7 @@ export default function Colaboradores() {
       await api.patch(`/admin/colaboradores/${c.id}`, { ativo: !c.ativo });
       await carregar();
     } catch (e) {
-      setErro(e.response?.data?.error || "Não foi possível atualizar.");
+      setErro(mensagemErro(e, "Não foi possível atualizar."));
     }
   }
   const update = (e) =>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { usePortal } from "../../contexts/PortalContext";
 import PublicLayout from "../../components/PublicLayout/PublicLayout";
+import { mensagemErro } from "../../utils/mensagemErro";
 export default function Acesso() {
   const { entrar, caminho, cliente } = usePortal(),
     navigate = useNavigate();
@@ -39,7 +40,7 @@ export default function Acesso() {
       setMensagem(data.message);
     } catch (e) {
       setErro(
-        e.response?.data?.error || "Não foi possível solicitar o acesso.",
+        mensagemErro(e, "Não foi possível solicitar o acesso."),
       );
     } finally {
       setLoading(false);
@@ -52,7 +53,7 @@ export default function Acesso() {
       navigate(caminho("/chamados"), { replace: true });
     } catch (e) {
       setErro(
-        e.response?.data?.error || "Não foi possível confirmar seu acesso.",
+        mensagemErro(e, "Não foi possível confirmar seu acesso."),
       );
     } finally {
       setLoading(false);

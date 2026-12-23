@@ -5,6 +5,7 @@ import MenuAcoes from "../../../components/ui/MenuAcoes/MenuAcoes";
 import Spinner from "../../../components/ui/Spinner";
 import StatusBadge from "../../../components/ui/StatusBadge";
 import "./EstoqueEquipamentos.css";
+import { mensagemErro } from "../../../utils/mensagemErro";
 
 const STATUS_EQUIPAMENTO = [
   "Disponível",
@@ -207,7 +208,7 @@ export default function EstoqueEquipamentos() {
       setNovaCategoria("");
       setMensagem("Categoria cadastrada com sucesso.");
     } catch (err) {
-      setErro(err.response?.data?.error || "Erro ao criar categoria.");
+      setErro(mensagemErro(err, "Erro ao criar categoria."));
     } finally {
       setCriandoCategoria(false);
     }
@@ -271,7 +272,7 @@ export default function EstoqueEquipamentos() {
       await carregar();
       await carregarApoio();
     } catch (err) {
-      setErro(err.response?.data?.error || "Erro ao salvar equipamento.");
+      setErro(mensagemErro(err, "Erro ao salvar equipamento."));
     } finally {
       setSalvando(false);
     }
@@ -290,7 +291,7 @@ export default function EstoqueEquipamentos() {
       await carregar();
       setMensagem("Equipamento baixado.");
     } catch (err) {
-      setErro(err.response?.data?.error || "Erro ao baixar equipamento.");
+      setErro(mensagemErro(err, "Erro ao baixar equipamento."));
     }
   }
 
@@ -305,7 +306,7 @@ export default function EstoqueEquipamentos() {
       await carregar();
       setMensagem("Equipamento removido do estoque disponível.");
     } catch (err) {
-      setErro(err.response?.data?.error || "Erro ao remover equipamento.");
+      setErro(mensagemErro(err, "Erro ao remover equipamento."));
     }
   }
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../services/api";
 import { useAuth } from "../contexts/AuthContext";
+import { mensagemErro } from "../utils/mensagemErro";
 export default function VinculoColaborador({ chamado, onSaved }) {
   const { usuario } = useAuth(),
     [lista, setLista] = useState([]),
@@ -42,7 +43,7 @@ export default function VinculoColaborador({ chamado, onSaved }) {
       });
       await onSaved();
     } catch (e) {
-      setErro(e.response?.data?.error || "Não foi possível vincular.");
+      setErro(mensagemErro(e, "Não foi possível vincular."));
     } finally {
       setLoading(false);
     }
